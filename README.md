@@ -65,6 +65,8 @@ CLI, Goose, Hermes Agent, Pi, OpenCode, OpenClaw, Cline, Kiro or Windsurf, see
 `speckl <file> -t n8n` writes an n8n workflow and a verify script. `n8n import:workflow` accepts the workflow JSON. Test: `imports every generated example workflow with n8n import:workflow`.
 See [docs/n8n-target.md](docs/n8n-target.md). The workflow is general-purpose
 output. It is not HIPAA-certified, and it does not guarantee zero data retention.
+For the same approval rule written as a Cedar policy, as OPA/Rego, and as a
+Speckl spec side by side, see [docs/cedar-opa-parity.md](docs/cedar-opa-parity.md).
 
 ## Verification
 
