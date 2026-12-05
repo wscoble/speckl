@@ -122,7 +122,20 @@ describe('in-process pipeline matches the CLI', () => {
 // Moved again when those notes started citing the live n8n tests.
 // Moved again when the buyer-facing sticky note and README stopped naming
 // Speckl's tests and described the workflow instead.
-const OUTPUT_SHA256 = '92ed956fb3bd4188f92d5a1ba91ebf3aa5212a03444497405a9d1fb3a76c1628';
+// Moved again for GRE-988 (greybeard-specks corpus Z3-ERRORs): list literals
+// now lower to valid Seq construction instead of a bare (Array ...)
+// application, per-sort speckl_len declarations are deduplicated, member
+// .length on a list lowers to the declared length function, a forall over a
+// bare map domain binds the key sort, and the sanitizer's known-identifier
+// set gained the SMT-LIB2 Seq-theory tokens. The only example artifact whose
+// bytes changed is tef/TEF.ir.smt2, and the change is one skip comment that
+// now names one fewer undeclared identifier ("empty" is known); no verdict
+// changed (checked against z3 4.16.0 and 5.1.0).
+// Moved again when main (GRE-988) merged into the named-transitions branch:
+// the two sides each moved the pin, so the merged tree's digest was
+// recomputed over the union (GRE-988's tef lowering plus the IncidentGate
+// example's new artifacts). No verdict changed.
+const OUTPUT_SHA256 = 'fa3e1e96c1cb7f94fc39d8881fc9983d5e1548d86737329e5a74948eac153d5c';
 
 describe('example output baseline', () => {
   it('ignores an allow-listed hook file and rejects a changed artifact', () => {
