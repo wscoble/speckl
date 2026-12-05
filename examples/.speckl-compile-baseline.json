@@ -43,6 +43,7 @@
     "AgentPolicy": "elm.json says \"elm-version\": \"0.19.2\"; no such Elm release (0.19.1 is current)",
     "ClaudeCodePolicy": "elm.json says \"elm-version\": \"0.19.2\"; no such Elm release (0.19.1 is current)",
     "DeployGate": "elm.json says \"elm-version\": \"0.19.2\"; no such Elm release (0.19.1 is current)",
+    "IncidentGate": "elm.json says \"elm-version\": \"0.19.2\"; no such Elm release (0.19.1 is current)",
     "KafkaKRaft": "elm.json says \"elm-version\": \"0.19.2\"; no such Elm release (0.19.1 is current)",
     "OAuth2AuthorizationCode": "elm.json says \"elm-version\": \"0.19.2\"; no such Elm release (0.19.1 is current)",
     "Paxos": "elm.json says \"elm-version\": \"0.19.2\"; no such Elm release (0.19.1 is current)",
