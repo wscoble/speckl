@@ -125,7 +125,16 @@ describe('in-process pipeline matches the CLI', () => {
 // Moved again when those notes said that Speckl's live CI tests set Basic,
 // Header, and JWT Auth on a copy of a generated workflow and refuse a resume
 // POST without the matching credential.
-const OUTPUT_SHA256 = 'b0ad3090e21fd0b73f765dd11ed5e5db22227bf467c150be52274dd7fd9b4382';
+// Moved again for GRE-988 (greybeard-specks corpus Z3-ERRORs): list literals
+// now lower to valid Seq construction instead of a bare (Array ...)
+// application, per-sort speckl_len declarations are deduplicated, member
+// .length on a list lowers to the declared length function, a forall over a
+// bare map domain binds the key sort, and the sanitizer's known-identifier
+// set gained the SMT-LIB2 Seq-theory tokens. The only example artifact whose
+// bytes changed is tef/TEF.ir.smt2, and the change is one skip comment that
+// now names one fewer undeclared identifier ("empty" is known); no verdict
+// changed (checked against z3 4.16.0 and 5.1.0).
+const OUTPUT_SHA256 = 'a5e65a668603c918eae2c0359dc62984657484db9923b3bb24f348584a4fb03a';
 
 describe('example output baseline', () => {
   it('ignores an allow-listed hook file and rejects a changed artifact', () => {
