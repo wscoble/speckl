@@ -240,6 +240,10 @@ export interface BehaviorFacet {
   stateVars: IRStateVar[];
   /** Initialization assignments (init block). */
   init: IRAssign[];
+  /** `name == expr` init lines: step-0 constraints, not assignments.
+   *  Asserted by the IR-driven Z3 backend at step 0; imperative backends
+   *  do not read them (GRE-1294). */
+  initAssertions: IRAssign[];
   /** Action (transition) definitions. */
   actions: IRAction[];
   /** Event definitions — what can be emitted. */

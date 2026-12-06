@@ -139,7 +139,7 @@ describe('in-process pipeline matches the CLI', () => {
 // tef/TEF.ir.smt2, and the change is one skip comment that now names one
 // fewer undeclared identifier ("empty" is known); no verdict changed
 // (checked against z3 4.16.0 and 5.1.0).
-const OUTPUT_SHA256 = '477e1db5d6790dd8c395becc2b577f9a1f4e0dd15ff553e0181a53e5449968bf';
+const OUTPUT_SHA256 = '44f805c2009a230468143219a1f12e056949cf90d437cff6629d89e5ee4d7bca';
 
 
 describe('example output baseline', () => {

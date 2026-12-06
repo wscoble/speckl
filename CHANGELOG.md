@@ -408,6 +408,23 @@ alias.
 
 ### Fixed
 
+- **Init parser dropped `==` lines silently** (GRE-1294). An init line like
+  `currentTerm == 0` matched the statement walker's starter shapes but not
+  the assignment regex (`:=` only), so it produced no assignment and
+  vanished: the emitted SMT asserted nothing for that variable, the state
+  fell back to its unconstrained domain assert, and every proof stayed
+  green. The AccountLedger example uses `==` throughout its init and its
+  IR output asserted nothing for init. `name == expr` now parses as a
+  step-0 assertion on its own `InitNode.assertions` field: both Z3
+  backends (AST-driven and IR-driven) assert it at step 0, and the
+  imperative backends' codegen is unchanged. A `let x := e` line inside
+  `init` binds a block-local name whose value is substituted into later
+  statements instead of dangling. An assignment-shaped init statement that
+  parses into nothing is now a hard parse error, not a silent drop.
+  Quantified init statements (`forall` / `exists`) are still out of scope.
+  `compiler/src/__tests__/init-eq-assertions.test.ts` covers each case.
+
+
 - **Z3 backends mis-lowered string-heavy spec forms** (greybeard-specks
   GRE-988). Four compiler bugs surfaced as Z3-ERRORs on string-heavy specs:
   - List literals (`["a","b"]`) parsed to an `Array(...)` call node the IR

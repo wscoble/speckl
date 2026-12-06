@@ -1231,7 +1231,13 @@ function emitBMC(
   // that are unreachable from the actual initial state.
   const initAssigns: { target: string; expr: string }[] =
     (initNode?.assignments ?? []).map(a => ({ target: a.name, expr: a.expr }));
-  for (const a of initAssigns) {
+  // `name == expr` init lines are step-0 assertions, not assignments. They
+  // constrain the initial state the same way, so they are asserted here too
+  // (GRE-1294: they used to be dropped, leaving the state unconstrained and
+  // every proof green).
+  const initAssertions: { target: string; expr: string }[] =
+    (initNode?.assertions ?? []).map(a => ({ target: a.name, expr: a.expr }));
+  for (const a of [...initAssigns, ...initAssertions]) {
     const safeTarget = renameTarget(a.target, renameMap);
     const z3Target = safeTarget.includes('[')
       ? translateExpr(safeTarget, stateVars, '_0')

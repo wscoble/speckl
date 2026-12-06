@@ -311,7 +311,7 @@ export function parseMember(line: string): MemberNode | null {
       const inner = initStr.slice(1, -1).trim();
       return parseInitBlock(inner);
     }
-    return { type: 'init', assignments: [] };
+    return { type: 'init', assignments: [], assertions: [] };
   }
   if (line.startsWith('init {') || line === 'init') {
     // init { ... } inline
@@ -322,7 +322,7 @@ export function parseMember(line: string): MemberNode | null {
         return parseInitBlock(content.slice(0, -1).trim());
       }
     }
-    return { type: 'init', assignments: [] };
+    return { type: 'init', assignments: [], assertions: [] };
   }
 
   // action keyword

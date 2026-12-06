@@ -315,6 +315,7 @@ function lowerBehavior(
 ): BehaviorFacet {
   const stateVars: IRStateVar[] = [];
   let init: IRAssign[] = [];
+  let initAssertions: IRAssign[] = [];
   const actions: IRAction[] = [];
   const events: IREvent[] = [];
 
@@ -331,6 +332,16 @@ function lowerBehavior(
     } else if (m.type === 'init') {
       const i = m as InitNode;
       init = i.assignments.map(a => ({
+        target: a.name,
+        expr: parseExprSafe(a.expr, diagnostics, speck.name),
+      }));
+      // `name == expr` init lines are step-0 constraints, not assignments
+      // (GRE-1294: they used to be dropped silently, leaving the initial
+      // state unconstrained and every proof green). They ride to the
+      // verification backends on their own facet field: folding them into
+      // `init` would put them in front of the imperative constructors,
+      // where an untranslatable constraint would panic generated code.
+      initAssertions = (i.assertions ?? []).map(a => ({
         target: a.name,
         expr: parseExprSafe(a.expr, diagnostics, speck.name),
       }));
@@ -376,7 +387,7 @@ function lowerBehavior(
     }
   }
 
-  const behavior: BehaviorFacet = { stateVars, init, actions, events };
+  const behavior: BehaviorFacet = { stateVars, init, initAssertions, actions, events };
   const nextMember = speck.members.find(m => m.type === 'next');
   if (nextMember && nextMember.type === 'next') {
     const known = new Set(actions.map(a => a.name));

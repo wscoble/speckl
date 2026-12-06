@@ -3,13 +3,50 @@ import { isExpressionComplete, maskCode } from './speck-part1.js';
 
 export function parseInitBlock(inner: string): InitNode {
   const assignments: { name: string; expr: string }[] = [];
-  if (!inner.trim()) return { type: 'init', assignments };
+  const assertions: { name: string; expr: string }[] = [];
+  if (!inner.trim()) return { type: 'init', assignments, assertions };
 
   const assignStrs = inner.split(/;|\n/).map(s => s.trim()).filter(Boolean);
 
+  // `let x := e` lines bind a block-local name that later statements use
+  // (`let q := {..}` then `acceptors == q`). The binding is not a state
+  // assignment; its value is substituted into later statements so the name
+  // does not dangle in the emitted form.
+  const letBindings = new Map<string, string>();
+
   for (let idx = 0; idx < assignStrs.length; idx++) {
-    const match = assignStrs[idx].match(/^(\w+)\s*:=\s*(.+)$/);
-    if (!match) continue;
+    const stmt = assignStrs[idx];
+    // `x := e` assigns. `x == e` is the init-constraint form (`currentTerm
+    // == 0`, AccountLedger's `balances == emptyMap`): at step 0 it states
+    // the initial value, so it parses as a step-0 assertion, not an
+    // assignment. Neither form may vanish silently (GRE-1294).
+    let match = stmt.match(/^(\w+)\s*:=\s*(.+)$/);
+    let isLet = false;
+    let isAssertion = false;
+    if (!match) {
+      match = stmt.match(/^(\w+)\s*==\s*(.+)$/);
+      isAssertion = match !== null;
+    }
+    if (!match) {
+      const letMatch = stmt.match(/^let\s+(\w+)\s*:=\s*(.+)$/);
+      if (letMatch) {
+        match = letMatch;
+        isLet = true;
+      }
+    }
+    if (!match) {
+      // A statement with an assignment's shape that parsed into nothing is
+      // a hard error, not a silent drop: an under-constrained init makes
+      // every proof vacuously green. Quantified init statements (`forall`
+      // / `exists`) are not assignment-shaped and are not handled here.
+      // Same shape `isInitStarter` (speck-span.ts) accepts, minus the
+      // quantifier starters. Inlined to avoid a part3 -> span -> part4
+      // import cycle.
+      if (/^(?:let\s+)?\w+(?:\[[^\]]*\])?\s*(?::=|==)/.test(stmt) && !/^(?:forall|exists)\b/.test(stmt)) {
+        throw new Error(`unrecognized init statement (expected "name := expr" or "name == expr"): ${stmt}`);
+      }
+      continue;
+    }
     let expr = match[2].trim();
     // Multi-line expressions: record/map literals span several lines in the
     // init block; join until braces/parens/brackets balance.
@@ -19,10 +56,18 @@ export function parseInitBlock(inner: string): InitNode {
     }
     // A trailing comma is the declaration separator, not part of the value.
     expr = expr.replace(/,\s*$/, '').trim();
-    assignments.push({ name: match[1], expr });
+    for (const [bound, value] of letBindings) {
+      expr = expr.replace(new RegExp(`\\b${bound}\\b`, 'g'), value);
+    }
+    if (isLet) {
+      letBindings.set(match[1], expr);
+      continue;
+    }
+    if (isAssertion) assertions.push({ name: match[1], expr });
+    else assignments.push({ name: match[1], expr });
   }
 
-  return { type: 'init', assignments };
+  return { type: 'init', assignments, assertions };
 }
 
 export function parseActionHeader(line: string): ActionNode | null {

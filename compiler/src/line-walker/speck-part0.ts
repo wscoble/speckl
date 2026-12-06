@@ -218,6 +218,9 @@ export interface StateVar {
 export interface InitNode {
   type: 'init';
   assignments: { name: string; expr: string }[];
+  /** `name == expr` lines: step-0 constraints. The verification backends
+   *  assert them at step 0; the imperative backends do not read them. */
+  assertions: { name: string; expr: string }[];
 }
 
 export interface ActionNode {

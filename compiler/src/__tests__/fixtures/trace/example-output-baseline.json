@@ -7,7 +7,7 @@
   ],
   "digests": {
     "AccountLedger.speckdl -t all": {
-      "AccountLedger.ir.smt2": "23ac6f88c0493aa4",
+      "AccountLedger.ir.smt2": "30d3429728329f55",
       "AccountLedger.prov.jsonld": "fbd9131ef2f4f4a9",
       "AccountLedger.smt2": "039732a8aedea96c",
       "AccountLedger.specbom.cdx.json": "84f64bf4841a4dfe",
@@ -42,7 +42,7 @@
       "openapi/accountledger.openapi.json": "72e0a611e5cc9b7e"
     },
     "AccountLedger.speckdl -t all-ir": {
-      "AccountLedger.ir.smt2": "23ac6f88c0493aa4",
+      "AccountLedger.ir.smt2": "30d3429728329f55",
       "AccountLedger.prov.jsonld": "fbd9131ef2f4f4a9",
       "AccountLedger.specbom.cdx.json": "84f64bf4841a4dfe",
       "AccountLedger.specbom.spdx.json": "934c7a85055a0794",
@@ -370,9 +370,9 @@
       "openapi/headerauthgate.openapi.json": "d1ec81fcb7940179"
     },
     "KafkaKRaft.speckdl -t all": {
-      "KafkaKRaft.ir.smt2": "eb6f5dc5fe76e0b7",
+      "KafkaKRaft.ir.smt2": "65276d1c885d1593",
       "KafkaKRaft.prov.jsonld": "4589bdcb510296f8",
-      "KafkaKRaft.smt2": "a7e156438b1126f5",
+      "KafkaKRaft.smt2": "2cd0422baaca86bd",
       "KafkaKRaft.specbom.cdx.json": "ba2e318f9e5a9743",
       "KafkaKRaft.specbom.spdx.json": "dc326a960c6498cf",
       "KafkaKRaft.ts": "2cfeef0b3fadba8a",
@@ -407,7 +407,7 @@
       "openapi/kafkakraft.openapi.json": "c9b50d32a02a030a"
     },
     "KafkaKRaft.speckdl -t all-ir": {
-      "KafkaKRaft.ir.smt2": "eb6f5dc5fe76e0b7",
+      "KafkaKRaft.ir.smt2": "65276d1c885d1593",
       "KafkaKRaft.prov.jsonld": "4589bdcb510296f8",
       "KafkaKRaft.specbom.cdx.json": "ba2e318f9e5a9743",
       "KafkaKRaft.specbom.spdx.json": "dc326a960c6498cf",
@@ -427,9 +427,9 @@
       "openapi/kafkakraft.openapi.json": "c9b50d32a02a030a"
     },
     "OAuth2AuthorizationCode.speckdl -t all": {
-      "OAuth2AuthorizationCode.ir.smt2": "8357e58c42ac20c8",
+      "OAuth2AuthorizationCode.ir.smt2": "513bd21aa27ca4a2",
       "OAuth2AuthorizationCode.prov.jsonld": "f5627325b56b1399",
-      "OAuth2AuthorizationCode.smt2": "f97051b04a612230",
+      "OAuth2AuthorizationCode.smt2": "b89157694a0a8448",
       "OAuth2AuthorizationCode.specbom.cdx.json": "2e4206fe24399190",
       "OAuth2AuthorizationCode.specbom.spdx.json": "f85c440746217c08",
       "OAuth2AuthorizationCode.ts": "622865d1c635843a",
@@ -468,7 +468,7 @@
       "openapi/oauth2authorizationcode.openapi.json": "e06c9b2be4f4dbe8"
     },
     "OAuth2AuthorizationCode.speckdl -t all-ir": {
-      "OAuth2AuthorizationCode.ir.smt2": "8357e58c42ac20c8",
+      "OAuth2AuthorizationCode.ir.smt2": "513bd21aa27ca4a2",
       "OAuth2AuthorizationCode.prov.jsonld": "f5627325b56b1399",
       "OAuth2AuthorizationCode.specbom.cdx.json": "2e4206fe24399190",
       "OAuth2AuthorizationCode.specbom.spdx.json": "f85c440746217c08",
@@ -492,7 +492,7 @@
       "openapi/oauth2authorizationcode.openapi.json": "e06c9b2be4f4dbe8"
     },
     "Paxos.speckdl -t all": {
-      "Paxos.ir.smt2": "2b3df389feb97442",
+      "Paxos.ir.smt2": "7e920ae05957cbfe",
       "Paxos.prov.jsonld": "423fc0e4396205e8",
       "Paxos.smt2": "7e3d155f2eca8e04",
       "Paxos.specbom.cdx.json": "43244d6f6d385bc2",
@@ -528,7 +528,7 @@
       "paxos/store.go": "9fcb6511d8c8087a"
     },
     "Paxos.speckdl -t all-ir": {
-      "Paxos.ir.smt2": "2b3df389feb97442",
+      "Paxos.ir.smt2": "7e920ae05957cbfe",
       "Paxos.prov.jsonld": "423fc0e4396205e8",
       "Paxos.specbom.cdx.json": "43244d6f6d385bc2",
       "Paxos.specbom.spdx.json": "990dd280d3c5b1f6",
@@ -674,7 +674,7 @@
       "openapi/preconditiontest.openapi.json": "cc00512c8ce54739"
     },
     "Raft.speckdl -t all": {
-      "Raft.ir.smt2": "8f49d2275ed1a1e1",
+      "Raft.ir.smt2": "06dee0178364578b",
       "Raft.prov.jsonld": "fe77b7c21955c2eb",
       "Raft.smt2": "d653753490a7f284",
       "Raft.specbom.cdx.json": "dfa136fd04e18306",
@@ -715,7 +715,7 @@
       "raft/store.go": "45ab78b5290b2911"
     },
     "Raft.speckdl -t all-ir": {
-      "Raft.ir.smt2": "8f49d2275ed1a1e1",
+      "Raft.ir.smt2": "06dee0178364578b",
       "Raft.prov.jsonld": "fe77b7c21955c2eb",
       "Raft.specbom.cdx.json": "dfa136fd04e18306",
       "Raft.specbom.spdx.json": "dd8ac1d70f3070ec",
@@ -855,9 +855,9 @@
       "openapi/reviewgate.openapi.json": "e0f247a131636192"
     },
     "SQLitePager.speckdl -t all": {
-      "SQLitePager.ir.smt2": "39aef1c86c7fcc3d",
+      "SQLitePager.ir.smt2": "48fd5d1f16e287af",
       "SQLitePager.prov.jsonld": "ae82c24839425e7a",
-      "SQLitePager.smt2": "c2b04b9b306a9c5b",
+      "SQLitePager.smt2": "ce233ba50f05dde3",
       "SQLitePager.specbom.cdx.json": "e69170bad7bc9f5d",
       "SQLitePager.specbom.spdx.json": "f3c50e75ed5ff20e",
       "SQLitePager.ts": "e3d8c5ab680369a0",
@@ -894,7 +894,7 @@
       "sqlite_pager-elm/src/Types.elm": "88b45387fde390ff"
     },
     "SQLitePager.speckdl -t all-ir": {
-      "SQLitePager.ir.smt2": "39aef1c86c7fcc3d",
+      "SQLitePager.ir.smt2": "48fd5d1f16e287af",
       "SQLitePager.prov.jsonld": "ae82c24839425e7a",
       "SQLitePager.specbom.cdx.json": "e69170bad7bc9f5d",
       "SQLitePager.specbom.spdx.json": "f3c50e75ed5ff20e",
@@ -916,9 +916,9 @@
       "openapi/sqlitepager.openapi.json": "e4c8c47bc19e1a01"
     },
     "SQLiteWAL.speckdl -t all": {
-      "SQLiteWAL.ir.smt2": "254ce2f59ea9858e",
+      "SQLiteWAL.ir.smt2": "e6056caf932b1769",
       "SQLiteWAL.prov.jsonld": "0e89a3f9abb35788",
-      "SQLiteWAL.smt2": "c84a730b609b3cb8",
+      "SQLiteWAL.smt2": "bfd597de2025b1d0",
       "SQLiteWAL.specbom.cdx.json": "020b4c4486d1ec7a",
       "SQLiteWAL.specbom.spdx.json": "ec1c3bc450cc3686",
       "SQLiteWAL.ts": "fb58bd70df4770ec",
@@ -959,7 +959,7 @@
       "sqlite_wal-elm/src/Types.elm": "006c13d4953dbac0"
     },
     "SQLiteWAL.speckdl -t all-ir": {
-      "SQLiteWAL.ir.smt2": "254ce2f59ea9858e",
+      "SQLiteWAL.ir.smt2": "e6056caf932b1769",
       "SQLiteWAL.prov.jsonld": "0e89a3f9abb35788",
       "SQLiteWAL.specbom.cdx.json": "020b4c4486d1ec7a",
       "SQLiteWAL.specbom.spdx.json": "ec1c3bc450cc3686",
@@ -985,9 +985,9 @@
       "openapi/sqlitewal.openapi.json": "abac3c6626dfc299"
     },
     "TigerBeetleLedger.speckdl -t all": {
-      "TigerBeetleLedger.ir.smt2": "e2579104856353a4",
+      "TigerBeetleLedger.ir.smt2": "28ebd5d50f5b5827",
       "TigerBeetleLedger.prov.jsonld": "839ee845d78e073b",
-      "TigerBeetleLedger.smt2": "5f3dea4a0c3d7aef",
+      "TigerBeetleLedger.smt2": "a2f9b11b01ebadd3",
       "TigerBeetleLedger.specbom.cdx.json": "862afd750b931035",
       "TigerBeetleLedger.specbom.spdx.json": "9839d01ab897bea2",
       "TigerBeetleLedger.ts": "167387f5a9fd3bb0",
@@ -1022,7 +1022,7 @@
       "tiger_beetle_ledger/tiger_beetle_ledger.go": "496a6b2c7a75545a"
     },
     "TigerBeetleLedger.speckdl -t all-ir": {
-      "TigerBeetleLedger.ir.smt2": "e2579104856353a4",
+      "TigerBeetleLedger.ir.smt2": "28ebd5d50f5b5827",
       "TigerBeetleLedger.prov.jsonld": "839ee845d78e073b",
       "TigerBeetleLedger.specbom.cdx.json": "862afd750b931035",
       "TigerBeetleLedger.specbom.spdx.json": "9839d01ab897bea2",
@@ -1042,7 +1042,7 @@
       "openapi/tigerbeetleledger.openapi.json": "c713c7b934127bda"
     },
     "ToggleSwitch.speckdl -t all": {
-      "ToggleSwitch.ir.smt2": "36e91be8d5afcc80",
+      "ToggleSwitch.ir.smt2": "3a50f31987350603",
       "ToggleSwitch.prov.jsonld": "ac643cab3d92cb27",
       "ToggleSwitch.smt2": "baf80e9afddd62d2",
       "ToggleSwitch.specbom.cdx.json": "63a7d505b3cb0ca8",
@@ -1075,7 +1075,7 @@
       "toggle_switch/toggle_switch.go": "7ffff78aca63b18a"
     },
     "ToggleSwitch.speckdl -t all-ir": {
-      "ToggleSwitch.ir.smt2": "36e91be8d5afcc80",
+      "ToggleSwitch.ir.smt2": "3a50f31987350603",
       "ToggleSwitch.prov.jsonld": "ac643cab3d92cb27",
       "ToggleSwitch.specbom.cdx.json": "63a7d505b3cb0ca8",
       "ToggleSwitch.specbom.spdx.json": "284877de7a897d54",
@@ -1091,7 +1091,7 @@
       "openapi/toggleswitch.openapi.json": "2acc11b1f44cef5f"
     },
     "TwoPhaseCommit.speckdl -t all": {
-      "TwoPhaseCommit.ir.smt2": "ca773062090edf5e",
+      "TwoPhaseCommit.ir.smt2": "7d7103ee94c0730f",
       "TwoPhaseCommit.prov.jsonld": "cfe49c48fd8002d4",
       "TwoPhaseCommit.smt2": "9d5c84444248a304",
       "TwoPhaseCommit.specbom.cdx.json": "bb58ab62e2dd3de8",
@@ -1127,7 +1127,7 @@
       "two_phase_commit/two_phase_commit.go": "77640ad6f371bb6b"
     },
     "TwoPhaseCommit.speckdl -t all-ir": {
-      "TwoPhaseCommit.ir.smt2": "ca773062090edf5e",
+      "TwoPhaseCommit.ir.smt2": "7d7103ee94c0730f",
       "TwoPhaseCommit.prov.jsonld": "cfe49c48fd8002d4",
       "TwoPhaseCommit.specbom.cdx.json": "bb58ab62e2dd3de8",
       "TwoPhaseCommit.specbom.spdx.json": "22c8f8106afbcc81",
