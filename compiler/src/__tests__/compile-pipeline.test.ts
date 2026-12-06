@@ -125,16 +125,22 @@ describe('in-process pipeline matches the CLI', () => {
 // Moved again when those notes said that Speckl's live CI tests set Basic,
 // Header, and JWT Auth on a copy of a generated workflow and refuse a resume
 // POST without the matching credential.
-// Moved again for GRE-988 (greybeard-specks corpus Z3-ERRORs): list literals
-// now lower to valid Seq construction instead of a bare (Array ...)
-// application, per-sort speckl_len declarations are deduplicated, member
-// .length on a list lowers to the declared length function, a forall over a
-// bare map domain binds the key sort, and the sanitizer's known-identifier
-// set gained the SMT-LIB2 Seq-theory tokens. The only example artifact whose
-// bytes changed is tef/TEF.ir.smt2, and the change is one skip comment that
-// now names one fewer undeclared identifier ("empty" is known); no verdict
-// changed (checked against z3 4.16.0 and 5.1.0).
-const OUTPUT_SHA256 = 'a5e65a668603c918eae2c0359dc62984657484db9923b3bb24f348584a4fb03a';
+// Moved again when `auth header` set headerAuth on the Wait's
+// incomingAuthentication, the n8n README and sticky note described it, and
+// examples/HeaderAuthGate.speckdl joined the digest set; the sticky note and
+// README now describe the live CI credential-refusal tests without naming
+// them, so those bytes moved again. Moved again for GRE-988
+// (greybeard-specks corpus Z3-ERRORs): list literals now lower to valid Seq
+// construction instead of a bare (Array ...) application, per-sort
+// speckl_len declarations are deduplicated, member .length on a list lowers
+// to the declared length function, a forall over a bare map domain binds the
+// key sort, and the sanitizer's known-identifier set gained the SMT-LIB2
+// Seq-theory tokens. The only example artifact whose bytes changed is
+// tef/TEF.ir.smt2, and the change is one skip comment that now names one
+// fewer undeclared identifier ("empty" is known); no verdict changed
+// (checked against z3 4.16.0 and 5.1.0).
+const OUTPUT_SHA256 = '477e1db5d6790dd8c395becc2b577f9a1f4e0dd15ff553e0181a53e5449968bf';
+
 
 describe('example output baseline', () => {
   it('ignores an allow-listed hook file and rejects a changed artifact', () => {
