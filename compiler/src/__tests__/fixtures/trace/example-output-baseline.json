@@ -106,8 +106,8 @@
       "camel/agent-policy/src/main/resources/application.properties": "2c4b098e8a5edfc6",
       "k8s/all-crds.yaml": "01ba4719c80b6fe9",
       "n8n/AgentPolicy.verify.mjs": "1ea434a2fb5895e3",
-      "n8n/AgentPolicy.workflow.json": "84496e2fccc16dff",
-      "n8n/README.md": "d880ef36cf866242",
+      "n8n/AgentPolicy.workflow.json": "ed09ed1d825c813b",
+      "n8n/README.md": "c6863018b5c51fe3",
       "openapi/agentpolicy.openapi.json": "047f0f83161aaa0e"
     },
     "AgentPolicy.speckdl -t all-ir": {
@@ -127,8 +127,8 @@
       "camel/agent-policy/src/main/resources/application.properties": "2c4b098e8a5edfc6",
       "k8s/all-crds.yaml": "01ba4719c80b6fe9",
       "n8n/AgentPolicy.verify.mjs": "1ea434a2fb5895e3",
-      "n8n/AgentPolicy.workflow.json": "84496e2fccc16dff",
-      "n8n/README.md": "d880ef36cf866242",
+      "n8n/AgentPolicy.workflow.json": "ed09ed1d825c813b",
+      "n8n/README.md": "c6863018b5c51fe3",
       "openapi/agentpolicy.openapi.json": "047f0f83161aaa0e"
     },
     "ClaudeCodePolicy.speckdl -t all": {
@@ -200,8 +200,8 @@
       "claude_code_policy/store.go": "196f73c82cf59e6c",
       "k8s/all-crds.yaml": "01ba4719c80b6fe9",
       "n8n/ClaudeCodePolicy.verify.mjs": "56f9cf0832dc36ef",
-      "n8n/ClaudeCodePolicy.workflow.json": "a1dc83409787b94c",
-      "n8n/README.md": "6da93440a1ed2d50",
+      "n8n/ClaudeCodePolicy.workflow.json": "efdaa724c3feae9f",
+      "n8n/README.md": "b489fc3eb50826e4",
       "openapi/claudecodepolicy.openapi.json": "557b7b216911098c"
     },
     "ClaudeCodePolicy.speckdl -t all-ir": {
@@ -223,8 +223,8 @@
       "camel/claude-code-policy/src/main/resources/application.properties": "f54031752b185210",
       "k8s/all-crds.yaml": "01ba4719c80b6fe9",
       "n8n/ClaudeCodePolicy.verify.mjs": "56f9cf0832dc36ef",
-      "n8n/ClaudeCodePolicy.workflow.json": "a1dc83409787b94c",
-      "n8n/README.md": "6da93440a1ed2d50",
+      "n8n/ClaudeCodePolicy.workflow.json": "efdaa724c3feae9f",
+      "n8n/README.md": "b489fc3eb50826e4",
       "openapi/claudecodepolicy.openapi.json": "557b7b216911098c"
     },
     "DeployGate.speckdl -t all": {
@@ -274,8 +274,8 @@
       "deploy_gate/store.go": "ab8d8c17e18cbbbe",
       "k8s/all-crds.yaml": "01ba4719c80b6fe9",
       "n8n/DeployGate.verify.mjs": "e74acb6475a47b08",
-      "n8n/DeployGate.workflow.json": "a8316c579a92d7bc",
-      "n8n/README.md": "2e4fde58a53d378f",
+      "n8n/DeployGate.workflow.json": "35ce01e1f1c835a6",
+      "n8n/README.md": "f5e897ec9be87e3b",
       "openapi/deploygate.openapi.json": "ec44e300664d2fbe"
     },
     "DeployGate.speckdl -t all-ir": {
@@ -295,8 +295,8 @@
       "camel/deploy-gate/src/main/resources/application.properties": "79ecc8226e076052",
       "k8s/all-crds.yaml": "01ba4719c80b6fe9",
       "n8n/DeployGate.verify.mjs": "e74acb6475a47b08",
-      "n8n/DeployGate.workflow.json": "a8316c579a92d7bc",
-      "n8n/README.md": "2e4fde58a53d378f",
+      "n8n/DeployGate.workflow.json": "35ce01e1f1c835a6",
+      "n8n/README.md": "f5e897ec9be87e3b",
       "openapi/deploygate.openapi.json": "ec44e300664d2fbe"
     },
     "HeaderAuthGate.speckdl -t all": {
@@ -345,8 +345,8 @@
       "header_auth_gate/store.go": "4421863dddd3dc1d",
       "k8s/all-crds.yaml": "01ba4719c80b6fe9",
       "n8n/HeaderAuthGate.verify.mjs": "4bd5bad194172cbd",
-      "n8n/HeaderAuthGate.workflow.json": "604eafb48eb62fa5",
-      "n8n/README.md": "f7bc0ddec961393d",
+      "n8n/HeaderAuthGate.workflow.json": "485190e207673d01",
+      "n8n/README.md": "1269af0a6ec69ab2",
       "openapi/headerauthgate.openapi.json": "d1ec81fcb7940179"
     },
     "HeaderAuthGate.speckdl -t all-ir": {
@@ -365,8 +365,8 @@
       "camel/header-auth-gate/src/main/resources/application.properties": "2b8f8358a902fc35",
       "k8s/all-crds.yaml": "01ba4719c80b6fe9",
       "n8n/HeaderAuthGate.verify.mjs": "4bd5bad194172cbd",
-      "n8n/HeaderAuthGate.workflow.json": "604eafb48eb62fa5",
-      "n8n/README.md": "f7bc0ddec961393d",
+      "n8n/HeaderAuthGate.workflow.json": "485190e207673d01",
+      "n8n/README.md": "1269af0a6ec69ab2",
       "openapi/headerauthgate.openapi.json": "d1ec81fcb7940179"
     },
     "KafkaKRaft.speckdl -t all": {
@@ -582,8 +582,8 @@
       "camel/podcast-publishing/src/main/resources/application.properties": "39fa52bf09b763d6",
       "k8s/all-crds.yaml": "01ba4719c80b6fe9",
       "n8n/PodcastPublishing.verify.mjs": "21ca73cb40665099",
-      "n8n/PodcastPublishing.workflow.json": "f6af9acf32c75ef3",
-      "n8n/README.md": "129fd404ea4fa17d",
+      "n8n/PodcastPublishing.workflow.json": "96ac5c0ec1a709fc",
+      "n8n/README.md": "98a74213261e3cb7",
       "openapi/podcastpublishing.openapi.json": "beefe3d593180b86",
       "podcast_publishing-elm/elm.json": "ad72359d7379fd62",
       "podcast_publishing-elm/index.html": "6d45a2032fbd6d17",
@@ -620,8 +620,8 @@
       "camel/podcast-publishing/src/main/resources/application.properties": "39fa52bf09b763d6",
       "k8s/all-crds.yaml": "01ba4719c80b6fe9",
       "n8n/PodcastPublishing.verify.mjs": "21ca73cb40665099",
-      "n8n/PodcastPublishing.workflow.json": "f6af9acf32c75ef3",
-      "n8n/README.md": "129fd404ea4fa17d",
+      "n8n/PodcastPublishing.workflow.json": "96ac5c0ec1a709fc",
+      "n8n/README.md": "98a74213261e3cb7",
       "openapi/podcastpublishing.openapi.json": "beefe3d593180b86"
     },
     "PreconditionTest.speckdl -t all": {
@@ -814,9 +814,9 @@
       "camel/review-gate/src/main/java/reviewgate/camel/processor/RunTestsProcessor.java": "d9e23f4cac5cef20",
       "camel/review-gate/src/main/resources/application.properties": "461838da00a3e1ae",
       "k8s/all-crds.yaml": "01ba4719c80b6fe9",
-      "n8n/README.md": "712a9642c42f0bd9",
+      "n8n/README.md": "e7e90da74983804e",
       "n8n/ReviewGate.verify.mjs": "d89b85ff5de14907",
-      "n8n/ReviewGate.workflow.json": "571b7846db177a91",
+      "n8n/ReviewGate.workflow.json": "60593b738ace2334",
       "openapi/reviewgate.openapi.json": "e0f247a131636192",
       "review_gate-elm/elm.json": "ad72359d7379fd62",
       "review_gate-elm/index.html": "39a7172eb80f1c25",
@@ -849,9 +849,9 @@
       "camel/review-gate/src/main/java/reviewgate/camel/processor/RunTestsProcessor.java": "d9e23f4cac5cef20",
       "camel/review-gate/src/main/resources/application.properties": "461838da00a3e1ae",
       "k8s/all-crds.yaml": "01ba4719c80b6fe9",
-      "n8n/README.md": "712a9642c42f0bd9",
+      "n8n/README.md": "e7e90da74983804e",
       "n8n/ReviewGate.verify.mjs": "d89b85ff5de14907",
-      "n8n/ReviewGate.workflow.json": "571b7846db177a91",
+      "n8n/ReviewGate.workflow.json": "60593b738ace2334",
       "openapi/reviewgate.openapi.json": "e0f247a131636192"
     },
     "SQLitePager.speckdl -t all": {

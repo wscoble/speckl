@@ -223,6 +223,8 @@ describe('n8n workflow import shape', () => {
     expect(sticky.parameters.content).toContain('{"outcome":"<name>"}');
     expect(sticky.parameters.content).toContain('$json.body.outcome');
     expect(sticky.parameters.content).toContain('incomingAuthentication is none');
+    expect(sticky.parameters.content).toContain('live CI tests refuse a resume POST without the matching credential');
+    expect(sticky.parameters.content).toContain('refuse a resume POST without the matching credential');
     expect(sticky.parameters.content).toContain('Limit Wait Time');
     expect(sticky.parameters.content).toContain("Speckl's CI tests its bundled examples, not this specific workflow.");
     expect(sticky.parameters.content).not.toContain('{{');
@@ -1050,6 +1052,8 @@ describe('n8n examples and docs', () => {
       }
       const readme = readFileSync(join(out, 'n8n', 'README.md'), 'utf8');
       expect(readme.startsWith(DISCLAIMER)).toBe(true);
+      expect(readme).toContain('live CI tests refuse a resume POST without the matching credential');
+      expect(readme).toContain('refuse a resume POST without the matching credential');
       expect(readme).toContain('does not run n8n');
       expect(readme).toContain('is not a model check');
       expect(readme).toContain("Speckl's CI tests its bundled examples, not this specific workflow.");
@@ -1100,6 +1104,12 @@ describe('n8n examples and docs', () => {
     expect(doc).toContain('HeaderAuthGate');
     expect(doc).not.toContain('a resume POST without the header auth credential is refused');
     expect(changelog).not.toContain('a resume POST without the header auth credential is refused');
+    expect(doc).toContain('a resume POST without the basic auth credential is refused');
+    expect(doc).toContain('a resume POST without the jwt auth credential is refused');
+    expect(doc).toContain('the unmodified generated output accepts a resume POST with no credential');
+    expect(changelog).toContain('a resume POST without the basic auth credential is refused');
+    expect(changelog).toContain('a resume POST without the jwt auth credential is refused');
+    expect(changelog).toContain('the unmodified generated output accepts a resume POST with no credential');
     expect(doc).not.toContain('No test runs n8n');
     expect(doc).not.toContain('{{ $env.NAME }}');
     expect(doc).toContain('writes no file');

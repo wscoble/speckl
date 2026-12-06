@@ -593,6 +593,7 @@ function sticky(speck: IRSpeck, awaits: IRAgentAwait[], gates: GateModel[]): str
       lines.push('incomingAuthentication is none. This file does not contain a credential. After import, set Authentication on the Wait node to Basic Auth, Header Auth, or JWT Auth and attach a credential you create in n8n.');
     }
   }
+  lines.push("Speckl's live CI tests refuse a resume POST without the matching credential: Header Auth on a compiled example that asks for it, Basic Auth and JWT Auth on copies of a generated workflow.");
   lines.push('A string in the spec is literal data. It is not an n8n env binding.');
   lines.push('A check that fails stops that n8n run. Signal signatures are not checked.');
   lines.push("Speckl's CI tests its bundled examples, not this specific workflow.");
@@ -1060,7 +1061,7 @@ function renderReadme(specks: string[]): string {
     '',
     'A string from the spec is literal data. The characters `{{` and `}}` in that string are unicode escapes in the code node, and a parameter value is not allowed to start with `=`, except the If left value that reads $json.body.outcome. The workflow has no credential id and no credential value.',
     '',
-    'The generated Wait sets incomingAuthentication to none unless the spec asks for authenticated resume. Write `auth header` in the await block to set Header Auth on the Wait: a resume POST must then carry the header the credential names, and n8n refuses the POST without it. The credential itself is never in this file and no credential id is written. After import, attach a Header Auth credential (`httpHeaderAuth`) you create in n8n. `auth basic` and `auth jwt` fail the compile; Basic Auth and JWT Auth stay manual steps after import.',
+    'The generated Wait sets incomingAuthentication to none unless the spec asks for authenticated resume. Write `auth header` in the await block to set Header Auth on the Wait: a resume POST must then carry the header the credential names, and n8n refuses the POST without it. The credential itself is never in this file and no credential id is written. After import, attach a Header Auth credential (`httpHeaderAuth`) you create in n8n. `auth basic` and `auth jwt` fail the compile; Basic Auth and JWT Auth stay manual steps after import. Speckl\'s live CI tests refuse a resume POST without the matching credential: Header Auth on a compiled example that asks for it, Basic Auth and JWT Auth on copies of a generated workflow.',
     '',
     'This workflow does not check signal signatures and does not enforce `bind call` digests. It does not schedule every legal `next:` order. Actions before the first await are chained, then the gates, then later actions. A `require` that does not hold stops that n8n run. A reject outcome that names an earlier stage still stops.',
     '',
