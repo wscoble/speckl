@@ -246,14 +246,15 @@ function emitSMT(speck: IRSpeck, verifyDepth: number): string {
 
   // 3. Init assertions
   lines.push('; --- Init ---');
-  for (const assign of speck.facets.behavior.init) {
+  // Returns the line to emit (an assert or a named skip comment); null is
+  // never returned, so the caller can push unconditionally.
+  const emitInitEquality = (assign: { target: string; expr: IRExpr }): string => {
     // Skip parse-failure placeholders (bool_lit false emitted by parseExprSafe
-    // when the source expression couldn't be parsed — already reported as a
+    // when the source expression couldn't be parsed - already reported as a
     // warning diagnostic). Asserting them would make the spec spuriously UNSAT.
     if (containsParseFailure(assign.expr)) {
       const src = parseFailureSource(assign.expr);
-      lines.push(`; skipped init ${assign.target}: expression failed to parse${src ? `: ${src}` : ''}`);
-      continue;
+      return `; skipped init ${assign.target}: expression failed to parse${src ? `: ${src}` : ''}`;
     }
     let translated = translateExpr(assign.expr);
     if (translated === SPECKL_EMPTY_SEQ_MARKER) {
@@ -267,11 +268,20 @@ function emitSMT(speck: IRSpeck, verifyDepth: number): string {
       if (elemSort) {
         translated = `(as seq.empty (Seq ${elemSort}))`;
       } else {
-        lines.push(`; skipped init ${assign.target}: zero-element list literal has no inferable element sort`);
-        continue;
+        return `; skipped init ${assign.target}: zero-element list literal has no inferable element sort`;
       }
     }
-    lines.push(`(assert (= ${assign.target} ${translated}))`);
+    return `(assert (= ${assign.target} ${translated}))`;
+  };
+  for (const assign of speck.facets.behavior.init) {
+    lines.push(emitInitEquality(assign));
+  }
+  // `name == expr` init lines are step-0 constraints, not assignments.
+  // They constrain the initial state the same way, so they are asserted
+  // here too (GRE-1294: they used to be dropped, leaving the initial state
+  // unconstrained and every proof green).
+  for (const assign of speck.facets.behavior.initAssertions ?? []) {
+    lines.push(emitInitEquality(assign));
   }
 
   lines.push('');

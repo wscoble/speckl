@@ -1,5 +1,5 @@
 import { InitNode, InvariantMemberNode, StateNode } from './speck-part0.js';
-import { findBlockEnd, maskCode } from './speck-part1.js';
+import { findBlockEnd, isExpressionComplete, maskCode } from './speck-part1.js';
 import { parseStateBlock } from './speck-part2.js';
 import { parseInitBlock } from './speck-part3.js';
 
@@ -78,7 +78,18 @@ export function parseInitBlockMultiline(lines: string[], startIndex: number, sta
   const stmts: string[] = [];
   let cur: string | null = null;
   for (const raw of innerLines) {
-    if (/^\w+\s*:=/.test(raw) || cur === null) {
+    // A statement stays open while its expression is incomplete and while
+    // it ends with `:` (a quantifier header, e.g. `forall s in servers:`),
+    // matching the live parser's initStatementClosed.
+    const closed = cur !== null && isExpressionComplete(cur) && !cur.endsWith(':');
+    if (cur !== null && !closed) {
+      cur += ' ' + raw;
+      continue;
+    }
+    // `name :=`, `name ==`, `let`, and `forall` start a statement.
+    // `y = 0` and a stray line do not. Kept in sync with the live
+    // speck-part4.ts grouping so both parsers lower init identically.
+    if (/^(?:let\s+)?\w+(?:\[[^\]]*\])?\s*(?::=|==)/.test(raw) || /^(?:forall|exists)\b/.test(raw) || cur === null) {
       if (cur !== null) stmts.push(cur.replace(/,\s*$/, '').trim());
       cur = raw;
     } else {

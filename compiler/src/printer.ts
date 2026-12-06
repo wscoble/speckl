@@ -233,12 +233,15 @@ function printState(node: { variables: { name: string; typeExpr: TypeExpr; defau
   return lines;
 }
 
-function printInit(node: { assignments: { name: string; expr: string }[] }): string[] {
+function printInit(node: { assignments: { name: string; expr: string }[]; assertions?: { name: string; expr: string }[] }): string[] {
   const lines = ['init {'];
   for (const a of node.assignments) {
-    // `:=` is the assignment form parseInitBlock understands; the `==` source
-    // form is not captured as assignments by the parser (see parseInitBlock).
+    // `:=` is the assignment form; the assertion form prints back as `==`
+    // so a round-trip keeps the source's step-0 constraint shape.
     lines.push(`    ${a.name} := ${a.expr}`);
+  }
+  for (const a of node.assertions ?? []) {
+    lines.push(`    ${a.name} == ${a.expr}`);
   }
   lines.push('}');
   return lines;
