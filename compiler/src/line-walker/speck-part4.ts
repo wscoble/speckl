@@ -1,7 +1,8 @@
-import { InitNode, InvariantMemberNode, StateNode } from './speck-part0.js';
+import { InitNode, InvariantMemberNode, StateNode, lexStart } from './speck-part0.js';
 import { findBlockEnd, maskCode } from './speck-part1.js';
 import { parseStateBlock } from './speck-part2.js';
 import { parseInitBlock } from './speck-part3.js';
+import { codeWithoutComments } from '../speck-span.js';
 
 export function parseStateBlockMultiline(lines: string[], startIndex: number, startBraceCount: number): StateNode {
   // Cycle 59: support `state as <MessageName> { ... }` to override the
@@ -69,7 +70,17 @@ export function exprIncomplete(text: string): boolean {
 
 export function parseInitBlockMultiline(lines: string[], startIndex: number, startBraceCount: number): InitNode {
   const endIndex = findBlockEnd(lines, startIndex + 1, startBraceCount);
-  const innerLines = lines.slice(startIndex + 1, endIndex).map(l => l.trim()).filter(l => l && !l.startsWith('//') && !l.startsWith('/*'));
+  // GRE-1289: strip comments with carried lex state, matching the live
+  // parser. A trailing inline comment (`x := 1, // note`) used to survive
+  // into the statement text and silently drop every later assignment.
+  let commentState = lexStart();
+  const innerLines: string[] = [];
+  for (let li = startIndex + 1; li < endIndex; li++) {
+    const stripped = codeWithoutComments(lines[li], commentState);
+    commentState = stripped.state;
+    const trimmed = stripped.text.trim();
+    if (trimmed) innerLines.push(trimmed);
+  }
   // Group lines into statements: a `name := ...` line starts a new
   // assignment; anything else (record/map literal field lines) continues
   // the current one. Only declaration lines have their trailing comma

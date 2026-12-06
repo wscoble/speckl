@@ -105,10 +105,28 @@ export function parseInitBlockMultiline(lines: string[], startIndex: number, sta
   // A one-line `init { x := 0 }` closes on the header. The line walker
   // started on the next line and stored no assignments.
   const inline = inlineActionBody(lines[startIndex].trim());
-  if (inline !== null) return parseInitBlock(inline.trim());
+  // GRE-1289: a trailing comment on the header (`init { x := 0 } // note`)
+  // must not reach the assignment text. `inlineActionBody` already keeps a
+  // `}` inside a comment out of the body, but the body slice itself can
+  // still carry a block comment; strip it like every other path.
+  if (inline !== null) return parseInitBlock(maskCode(inline).kept.trim());
 
   const endIndex = findBlockEnd(lines, startIndex + 1, startBraceCount);
-  const innerLines = lines.slice(startIndex + 1, endIndex).map(l => l.trim()).filter(l => l && !l.startsWith('//') && !l.startsWith('/*'));
+  // GRE-1289: strip comments with carried lex state, like the state parser
+  // does. The previous filter only dropped lines that *start* with `//` or
+  // `/*`, so a trailing inline comment (`auditEvents := 1, // note`)
+  // survived into the statement text. Downstream, everything from the
+  // comment onward failed the assignment match and was silently dropped:
+  // the emitted init constrained only the lines before the first commented
+  // one, and every proof stayed green on an under-constrained model.
+  let commentState = lexStart();
+  const innerLines: string[] = [];
+  for (let li = startIndex + 1; li < endIndex; li++) {
+    const stripped = codeWithoutComments(lines[li], commentState);
+    commentState = stripped.state;
+    const trimmed = stripped.text.trim();
+    if (trimmed) innerLines.push(trimmed);
+  }
   // Group lines into statements: a `name := ...` line starts a new
   // assignment; anything else (record/map literal field lines) continues
   // the current one. Only declaration lines have their trailing comma
