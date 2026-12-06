@@ -408,6 +408,22 @@ alias.
 
 ### Fixed
 
+- **Init parser silently dropped assignments after the first inline
+  comment** (greybeard-specks GRE-1289). The multiline init parser filtered
+  only lines that *start* with `//` or `/*`, so a trailing comment
+  (`auditEvents := 1, // note`) survived into the assignment text.
+  Downstream, everything from that comment onward failed the assignment
+  match and was silently dropped: the emitted SMT2 constrained only the
+  lines before the first commented one, and every proof stayed green on an
+  under-constrained model (found as counterexample traces contradicting the
+  speck's own init on SorkRun). Init lines are now comment-stripped with the
+  same carried lex state as the state parser, so inline `//` and `/* */`
+  comments are skipped like everywhere else; a `//` inside a string literal
+  stays part of the value, and a trailing comment on a one-line
+  `init { x := 0 } // note` header no longer reaches the assignment text.
+  The test-only line-walker copy gets the same fix so both parsers stay
+  equivalent. `compiler/src/__tests__/init-comment.test.ts` covers each
+  case, including the emitted init constraint.
 - **Z3 backends mis-lowered string-heavy spec forms** (greybeard-specks
   GRE-988). Four compiler bugs surfaced as Z3-ERRORs on string-heavy specs:
   - List literals (`["a","b"]`) parsed to an `Array(...)` call node the IR
