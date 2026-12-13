@@ -1,0 +1,249 @@
+speck MobileScreenHandoff {
+    state {
+        stage: Nat
+        pinRequired: Bool
+        pinMatched: Bool
+        htmlLoaded: Bool
+        reviewPassed: Bool
+    }
+
+    init {
+        stage := 0
+        pinRequired := false
+        pinMatched := false
+        htmlLoaded := false
+        reviewPassed := false
+    }
+
+    invariant HandoffUsesSelectedDesign {
+        (stage < 2 or pinRequired == pinMatched) and
+        (stage < 4 or htmlLoaded) and
+        (stage != 6 or reviewPassed)
+    }
+
+    action InspectDesign {
+        require stage != 6
+        return true
+    }
+
+    action SelectActiveVersion {
+        require stage == 0 and not pinRequired
+        stage := 2
+    }
+
+    // A pin supplied after work began invalidates the default selection.
+    action RecordPin {
+        require stage != 6
+        pinRequired := true
+        pinMatched := false
+        htmlLoaded := false
+        reviewPassed := false
+        stage := 1
+    }
+
+    action MatchPinnedVersion {
+        require stage == 1 and pinRequired
+        pinMatched := true
+        stage := 2
+    }
+
+    action LoadComponentHtml {
+        require stage == 2 and pinRequired == pinMatched
+        htmlLoaded := true
+        stage := 3
+    }
+
+    action ImplementScreen {
+        require (stage == 3 or stage == 4 or stage == 5) and htmlLoaded
+        reviewPassed := false
+        stage := 4
+    }
+
+    action CheckReviewShot {
+        require stage == 4
+        reviewPassed := true
+        stage := 5
+    }
+
+    event ScreenDelivered kpi "screen.delivery" { }
+
+    action ShowUserShot {
+        require stage == 5 and reviewPassed
+        stage := 6
+        emit ScreenDelivered { }
+    }
+
+    agent {
+        instruction "Use one component version for HTML and both shots. Record any explicit pin before selecting a version; never substitute a screenshot for code."
+        prompt tool match_pinned_version stage PinPending "Match the requested version ID, not its display number. Do not fall back to the active design."
+        prompt tool implement_screen stage VersionSelected "Load the selected component HTML with load_component_html before building the screen."
+
+        stages stage {
+            NeedVersion = 0
+            PinPending = 1
+            VersionSelected = 2
+            HtmlReady = 3
+            Implemented = 4
+            Reviewed = 5
+            Delivered = 6
+        }
+
+        tool inspect_design -> InspectDesign effect observe description "Read the component's version list and any requested pin."
+        tool select_active_version -> SelectActiveVersion effect act description "For an unpinned component, select the active numeric version or the highest number if active is absent or unmatched."
+        tool record_pin -> RecordPin effect act description "Record a requested component version ID and discard all work based on the previous selection."
+        tool match_pinned_version -> MatchPinnedVersion effect act description "Match the exact pinned version ID. Report a missing pin and stop rather than falling back."
+        tool load_component_html -> LoadComponentHtml effect act description "Load the code from the selected version as the screen's HTML source."
+        tool implement_screen -> ImplementScreen effect act description "Build or revise the native screen from that HTML, invalidating any earlier comparison."
+        tool check_review_shot -> CheckReviewShot effect act description "Compare the build with a full-height review shot of this component alone. Report success only on a match."
+        tool show_user_shot -> ShowUserShot effect act description "Present the selected design's viewport-height phone shot to the user."
+
+        // Fixture interfaces, not general shell access. See the replay guide.
+        harness claude-code {
+            map Bash command ~ "skill-step mobile-design inspect_design" -> inspect_design
+            map Bash command ~ "skill-step mobile-design select_active_version" -> select_active_version
+            map Bash command ~ "skill-step mobile-design record_pin" -> record_pin
+            map Bash command ~ "skill-step mobile-design match_pinned_version" -> match_pinned_version
+            map Bash command ~ "skill-step mobile-design load_component_html" -> load_component_html
+            map Bash command ~ "skill-step mobile-design implement_screen" -> implement_screen
+            map Bash command ~ "skill-step mobile-design check_review_shot" -> check_review_shot
+            map Bash command ~ "skill-step mobile-design show_user_shot" -> show_user_shot
+        }
+
+        harness cursor {
+            map Shell command ~ "skill-step mobile-design inspect_design" -> inspect_design
+            map Shell command ~ "skill-step mobile-design select_active_version" -> select_active_version
+            map Shell command ~ "skill-step mobile-design record_pin" -> record_pin
+            map Shell command ~ "skill-step mobile-design match_pinned_version" -> match_pinned_version
+            map Shell command ~ "skill-step mobile-design load_component_html" -> load_component_html
+            map Shell command ~ "skill-step mobile-design implement_screen" -> implement_screen
+            map Shell command ~ "skill-step mobile-design check_review_shot" -> check_review_shot
+            map Shell command ~ "skill-step mobile-design show_user_shot" -> show_user_shot
+        }
+
+        harness codex {
+            map mcp__skill_demo__inspect_design -> inspect_design
+            map mcp__skill_demo__select_active_version -> select_active_version
+            map mcp__skill_demo__record_pin -> record_pin
+            map mcp__skill_demo__match_pinned_version -> match_pinned_version
+            map mcp__skill_demo__load_component_html -> load_component_html
+            map mcp__skill_demo__implement_screen -> implement_screen
+            map mcp__skill_demo__check_review_shot -> check_review_shot
+            map mcp__skill_demo__show_user_shot -> show_user_shot
+        }
+
+        harness gemini {
+            map run_shell_command command ~ "skill-step mobile-design inspect_design" -> inspect_design
+            map run_shell_command command ~ "skill-step mobile-design select_active_version" -> select_active_version
+            map run_shell_command command ~ "skill-step mobile-design record_pin" -> record_pin
+            map run_shell_command command ~ "skill-step mobile-design match_pinned_version" -> match_pinned_version
+            map run_shell_command command ~ "skill-step mobile-design load_component_html" -> load_component_html
+            map run_shell_command command ~ "skill-step mobile-design implement_screen" -> implement_screen
+            map run_shell_command command ~ "skill-step mobile-design check_review_shot" -> check_review_shot
+            map run_shell_command command ~ "skill-step mobile-design show_user_shot" -> show_user_shot
+        }
+
+        harness copilot {
+            map bash command ~ "skill-step mobile-design inspect_design" -> inspect_design
+            map bash command ~ "skill-step mobile-design select_active_version" -> select_active_version
+            map bash command ~ "skill-step mobile-design record_pin" -> record_pin
+            map bash command ~ "skill-step mobile-design match_pinned_version" -> match_pinned_version
+            map bash command ~ "skill-step mobile-design load_component_html" -> load_component_html
+            map bash command ~ "skill-step mobile-design implement_screen" -> implement_screen
+            map bash command ~ "skill-step mobile-design check_review_shot" -> check_review_shot
+            map bash command ~ "skill-step mobile-design show_user_shot" -> show_user_shot
+        }
+
+        harness goose {
+            map shell command ~ "skill-step mobile-design inspect_design" -> inspect_design
+            map shell command ~ "skill-step mobile-design select_active_version" -> select_active_version
+            map shell command ~ "skill-step mobile-design record_pin" -> record_pin
+            map shell command ~ "skill-step mobile-design match_pinned_version" -> match_pinned_version
+            map shell command ~ "skill-step mobile-design load_component_html" -> load_component_html
+            map shell command ~ "skill-step mobile-design implement_screen" -> implement_screen
+            map shell command ~ "skill-step mobile-design check_review_shot" -> check_review_shot
+            map shell command ~ "skill-step mobile-design show_user_shot" -> show_user_shot
+        }
+
+        harness hermes {
+            map terminal command ~ "skill-step mobile-design inspect_design" -> inspect_design
+            map terminal command ~ "skill-step mobile-design select_active_version" -> select_active_version
+            map terminal command ~ "skill-step mobile-design record_pin" -> record_pin
+            map terminal command ~ "skill-step mobile-design match_pinned_version" -> match_pinned_version
+            map terminal command ~ "skill-step mobile-design load_component_html" -> load_component_html
+            map terminal command ~ "skill-step mobile-design implement_screen" -> implement_screen
+            map terminal command ~ "skill-step mobile-design check_review_shot" -> check_review_shot
+            map terminal command ~ "skill-step mobile-design show_user_shot" -> show_user_shot
+        }
+
+        harness pi {
+            map bash command ~ "skill-step mobile-design inspect_design" -> inspect_design
+            map bash command ~ "skill-step mobile-design select_active_version" -> select_active_version
+            map bash command ~ "skill-step mobile-design record_pin" -> record_pin
+            map bash command ~ "skill-step mobile-design match_pinned_version" -> match_pinned_version
+            map bash command ~ "skill-step mobile-design load_component_html" -> load_component_html
+            map bash command ~ "skill-step mobile-design implement_screen" -> implement_screen
+            map bash command ~ "skill-step mobile-design check_review_shot" -> check_review_shot
+            map bash command ~ "skill-step mobile-design show_user_shot" -> show_user_shot
+        }
+
+        harness opencode {
+            map bash command ~ "skill-step mobile-design inspect_design" -> inspect_design
+            map bash command ~ "skill-step mobile-design select_active_version" -> select_active_version
+            map bash command ~ "skill-step mobile-design record_pin" -> record_pin
+            map bash command ~ "skill-step mobile-design match_pinned_version" -> match_pinned_version
+            map bash command ~ "skill-step mobile-design load_component_html" -> load_component_html
+            map bash command ~ "skill-step mobile-design implement_screen" -> implement_screen
+            map bash command ~ "skill-step mobile-design check_review_shot" -> check_review_shot
+            map bash command ~ "skill-step mobile-design show_user_shot" -> show_user_shot
+        }
+
+        harness openclaw {
+            map exec command ~ "skill-step mobile-design inspect_design" -> inspect_design
+            map exec command ~ "skill-step mobile-design select_active_version" -> select_active_version
+            map exec command ~ "skill-step mobile-design record_pin" -> record_pin
+            map exec command ~ "skill-step mobile-design match_pinned_version" -> match_pinned_version
+            map exec command ~ "skill-step mobile-design load_component_html" -> load_component_html
+            map exec command ~ "skill-step mobile-design implement_screen" -> implement_screen
+            map exec command ~ "skill-step mobile-design check_review_shot" -> check_review_shot
+            map exec command ~ "skill-step mobile-design show_user_shot" -> show_user_shot
+        }
+
+        harness cline {
+            map run_commands command ~ "skill-step mobile-design inspect_design" -> inspect_design
+            map run_commands command ~ "skill-step mobile-design select_active_version" -> select_active_version
+            map run_commands command ~ "skill-step mobile-design record_pin" -> record_pin
+            map run_commands command ~ "skill-step mobile-design match_pinned_version" -> match_pinned_version
+            map run_commands command ~ "skill-step mobile-design load_component_html" -> load_component_html
+            map run_commands command ~ "skill-step mobile-design implement_screen" -> implement_screen
+            map run_commands command ~ "skill-step mobile-design check_review_shot" -> check_review_shot
+            map run_commands command ~ "skill-step mobile-design show_user_shot" -> show_user_shot
+        }
+
+        harness kiro {
+            map execute_bash|shell command ~ "skill-step mobile-design inspect_design" -> inspect_design
+            map execute_bash|shell command ~ "skill-step mobile-design select_active_version" -> select_active_version
+            map execute_bash|shell command ~ "skill-step mobile-design record_pin" -> record_pin
+            map execute_bash|shell command ~ "skill-step mobile-design match_pinned_version" -> match_pinned_version
+            map execute_bash|shell command ~ "skill-step mobile-design load_component_html" -> load_component_html
+            map execute_bash|shell command ~ "skill-step mobile-design implement_screen" -> implement_screen
+            map execute_bash|shell command ~ "skill-step mobile-design check_review_shot" -> check_review_shot
+            map execute_bash|shell command ~ "skill-step mobile-design show_user_shot" -> show_user_shot
+        }
+
+        harness windsurf {
+            map mcp__skill_demo__inspect_design -> inspect_design
+            map mcp__skill_demo__select_active_version -> select_active_version
+            map mcp__skill_demo__record_pin -> record_pin
+            map mcp__skill_demo__match_pinned_version -> match_pinned_version
+            map mcp__skill_demo__load_component_html -> load_component_html
+            map mcp__skill_demo__implement_screen -> implement_screen
+            map mcp__skill_demo__check_review_shot -> check_review_shot
+            map mcp__skill_demo__show_user_shot -> show_user_shot
+        }
+    }
+
+    // InspectDesign leaves state unchanged and is covered by stuttering.
+    next: SelectActiveVersion | RecordPin | MatchPinnedVersion | LoadComponentHtml | ImplementScreen | CheckReviewShot | ShowUserShot
+
+    verify Always(HandoffUsesSelectedDesign) { depth 10 }
+}
