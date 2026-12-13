@@ -84,6 +84,35 @@ describe('find-skills consent and review fail closed', () => {
     expect(other.stderr).toContain('disallowed outcome');
     expect(stage()).toBe(5);
 
+    const look = hook('pre', { tool: 'inspect_candidate', input: {}, call_id: 'look' });
+    expect(look.status).toBe(0);
+    expect(hook('post', { tool: 'inspect_candidate', input: {}, call_id: 'look', ok: true }).status).toBe(0);
+    expect(stage()).toBe(5);
+
+    const earlyTimeout = signal(['timeout', '--key', key]);
+    expect(earlyTimeout.status).not.toBe(0);
+    expect(stage()).toBe(5);
+
+    const rejected = signal(['apply', '--verifier', 'cli', '--outcome', 'reject', '--as', 'demo', '--claim_reviewer', 'demo', '--key', key]);
+    expect(rejected.status, rejected.stderr).toBe(0);
+    expect(stage()).toBe(7);
+    const afterReject = hook('pre', { tool: 'install_project_skill', input: {}, call_id: 'no-inst' });
+    expect(afterReject.status).toBe(2);
+    expect(stage()).toBe(7);
+
+    act('discover_skill', 'd2');
+    expect(stage()).toBe(1);
+    const stale = hook('pre', { tool: 'recommend_skill', input: {}, call_id: 'stale' });
+    expect(stale.status).toBe(2);
+    expect(stage()).toBe(1);
+    act('review_popularity', 'pop2');
+    const oneSide = hook('pre', { tool: 'recommend_skill', input: {}, call_id: 'one' });
+    expect(oneSide.status).toBe(2);
+    expect(stage()).toBe(3);
+    act('review_source', 'src2');
+    act('recommend_skill', 'rec2');
+    expect(stage()).toBe(5);
+
     const machineUrl = pathToFileURL(join(out, 'agent', 'ReactSkillRecommendation.mjs')).href;
     const mod = await import(machineUrl);
     const bare = mod.ReactSkillRecommendationMachine.restore({
@@ -102,6 +131,9 @@ describe('find-skills consent and review fail closed', () => {
     const lines = readFileSync(state + '.decisions/log.jsonl', 'utf8').trim().split('\n').map(line => JSON.parse(line));
     const posted = lines.filter(line => line.phase === 'post' && line.tool === 'install_project_skill' && line.ok === true);
     expect(posted.at(-1).kpis).toEqual(['skills.project_install']);
+    const again = hook('pre', { tool: 'install_project_skill', input: {}, call_id: 'inst3' });
+    expect(again.status).toBe(2);
+    expect(stage()).toBe(8);
 
     rmSync(dir, { recursive: true, force: true });
   }, 60_000);
