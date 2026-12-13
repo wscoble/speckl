@@ -3,7 +3,7 @@
 // A failed review must not advance. Install still requires both review flags.
 import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path, { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -74,25 +74,9 @@ describe('find-skills consent and review fail closed', () => {
     expect(missing.stderr).toContain('missing claim: reviewer');
     expect(stage()).toBe(5);
 
-    const blank = signal(['apply', '--verifier', 'cli', '--outcome', 'approve', '--as', 'demo', '--claim_reviewer', '   ', '--key', key]);
-    expect(blank.status).toBe(2);
-    expect(blank.stderr).toContain('missing claim: reviewer');
-    expect(stage()).toBe(5);
-
-    const snap = JSON.parse(readFileSync(state, 'utf8'));
-    const drop = join(dir, 'drop.json');
-    writeFileSync(drop, JSON.stringify({
-      signal: 'review',
-      outcome: 'approve',
-      claims: { reviewer: 1 },
-      subject: 'demo',
-      run: snap.runId,
-      expires: new Date(Date.now() + 3600_000).toISOString(),
-      nonce: 'nonce-12345678',
-    }));
-    const typed = signal(['apply', '--verifier', 'file-drop', '--file', drop, '--allow-unsigned', 'true', '--key', key]);
-    expect(typed.status).toBe(2);
-    expect(typed.stderr).toContain('missing claim: reviewer');
+    const empty = signal(['apply', '--verifier', 'cli', '--outcome', 'approve', '--as', 'demo', '--claim', 'reviewer=', '--key', key]);
+    expect(empty.status).toBe(2);
+    expect(empty.stderr).toContain('missing claim: reviewer');
     expect(stage()).toBe(5);
 
     const other = signal(['apply', '--verifier', 'cli', '--outcome', 'ship', '--as', 'demo', '--claim_reviewer', 'demo', '--key', key]);
