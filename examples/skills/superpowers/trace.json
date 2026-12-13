@@ -1,0 +1,22 @@
+[
+  ["ok", "inspect_failure", "NeedTest"],
+  ["deny", "edit_implementation", "NeedTest"],
+  ["ok", "write_regression", "TestWritten"],
+  ["fail", "verify_red", "TestWritten"],
+  ["deny", "edit_implementation", "TestWritten"],
+  ["ok", "verify_red", "RedVerified"],
+  ["ok", "edit_implementation", "CodeChanged"],
+  ["ok", "run_regression", "FocusedGreen"],
+  ["deny", "refactor", "FocusedGreen"],
+  ["deny", "claim_done", "FocusedGreen"],
+  ["ok", "run_full_suite", "SuiteGreen"],
+  ["ok", "refactor", "CodeChanged"],
+  ["deny", "claim_done", "CodeChanged"],
+  ["deny", "run_full_suite", "CodeChanged"],
+  ["ok", "run_regression", "FocusedGreen"],
+  ["fail", "run_full_suite", "FocusedGreen"],
+  ["deny", "claim_done", "FocusedGreen"],
+  ["ok", "run_full_suite", "SuiteGreen"],
+  ["ok", "claim_done", "Done"],
+  ["deny", "claim_done", "Done"]
+]
