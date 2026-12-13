@@ -1,0 +1,225 @@
+speck FerryBoardHandoff {
+    state {
+        stage: Nat
+        planCritiqued: Bool
+        domInspected: Bool
+        filterExercised: Bool
+    }
+
+    init {
+        stage := 0
+        planCritiqued := false
+        domInspected := false
+        filterExercised := false
+    }
+
+    invariant CurrentBoardEvidence {
+        (planCritiqued == (stage >= 2)) and
+        (domInspected == (stage >= 4)) and
+        (filterExercised == (stage >= 5))
+    }
+
+    action PlanBoard {
+        require stage == 0
+        stage := 1
+    }
+
+    action CritiquePlan {
+        require stage == 1
+        planCritiqued := true
+        stage := 2
+    }
+
+    // A rebuild keeps the reviewed plan but invalidates both browser checks.
+    action BuildBoard {
+        require stage >= 2 and stage <= 5 and planCritiqued
+        domInspected := false
+        filterExercised := false
+        stage := 3
+    }
+
+    action InspectRenderedDom {
+        require stage == 3
+        domInspected := true
+        stage := 4
+    }
+
+    action ExerciseRouteFilter {
+        require stage == 4 and domInspected
+        filterExercised := true
+        stage := 5
+    }
+
+    event BoardDelivered kpi "ferry.handoff" { }
+
+    action HandOffBoard {
+        require stage == 5 and planCritiqued and domInspected and filterExercised
+        stage := 6
+        emit BoardDelivered { }
+    }
+
+    action InspectEvidence {
+        require stage != 6
+        return true
+    }
+
+    agent {
+        instruction "Use one mobile ferry board and one timetable fixture. Rebuild through build_board for every UI change and repeat both browser checks."
+        prompt tool hand_off_board stage DomInspected "Confirm the Harbor filter returns only the expected departures, in time order. Rebuild if it does not."
+        prompt tool exercise_route_filter stage BoardBuilt "Run inspect_rendered_dom first. Wait for the timetable to settle and find the route control again on this build."
+
+        stages stage {
+            BriefReady = 0
+            BoardPlanned = 1
+            PlanCritiqued = 2
+            BoardBuilt = 3
+            DomInspected = 4
+            FilterExercised = 5
+            HandedOff = 6
+        }
+
+        tool plan_board -> PlanBoard effect act description "Turn the commuter brief into a palette, type scale and phone layout for finding the next ferry."
+        tool critique_plan -> CritiquePlan effect act description "Compare equal-weight cards with a timetable. Record which layout makes the next departure easier to spot and revise the plan accordingly."
+        tool build_board -> BuildBoard effect act description "Build or revise the local departure board from the critiqued plan."
+        tool inspect_rendered_dom -> InspectRenderedDom effect act description "Wait for network idle, capture the phone view and record route and departure locators from the rendered DOM."
+        tool exercise_route_filter -> ExerciseRouteFilter effect act description "Use the recorded locators to select Harbor and check that only its scheduled departures remain, earliest first."
+        tool hand_off_board -> HandOffBoard effect act description "Package the current board, critique, screenshot and filter result for handoff."
+        tool inspect_evidence -> InspectEvidence effect observe description "Read the existing design and browser notes without recording a check."
+
+        // Fixture interfaces, not general shell access. See the replay guide.
+        harness claude-code {
+            map Bash command ~ "skill-step anthropic-ui plan_board" -> plan_board
+            map Bash command ~ "skill-step anthropic-ui critique_plan" -> critique_plan
+            map Bash command ~ "skill-step anthropic-ui build_board" -> build_board
+            map Bash command ~ "skill-step anthropic-ui inspect_rendered_dom" -> inspect_rendered_dom
+            map Bash command ~ "skill-step anthropic-ui exercise_route_filter" -> exercise_route_filter
+            map Bash command ~ "skill-step anthropic-ui hand_off_board" -> hand_off_board
+            map Bash command ~ "skill-step anthropic-ui inspect_evidence" -> inspect_evidence
+        }
+
+        harness cursor {
+            map Shell command ~ "skill-step anthropic-ui plan_board" -> plan_board
+            map Shell command ~ "skill-step anthropic-ui critique_plan" -> critique_plan
+            map Shell command ~ "skill-step anthropic-ui build_board" -> build_board
+            map Shell command ~ "skill-step anthropic-ui inspect_rendered_dom" -> inspect_rendered_dom
+            map Shell command ~ "skill-step anthropic-ui exercise_route_filter" -> exercise_route_filter
+            map Shell command ~ "skill-step anthropic-ui hand_off_board" -> hand_off_board
+            map Shell command ~ "skill-step anthropic-ui inspect_evidence" -> inspect_evidence
+        }
+
+        harness codex {
+            map mcp__skill_demo__plan_board -> plan_board
+            map mcp__skill_demo__critique_plan -> critique_plan
+            map mcp__skill_demo__build_board -> build_board
+            map mcp__skill_demo__inspect_rendered_dom -> inspect_rendered_dom
+            map mcp__skill_demo__exercise_route_filter -> exercise_route_filter
+            map mcp__skill_demo__hand_off_board -> hand_off_board
+            map mcp__skill_demo__inspect_evidence -> inspect_evidence
+        }
+
+        harness gemini {
+            map run_shell_command command ~ "skill-step anthropic-ui plan_board" -> plan_board
+            map run_shell_command command ~ "skill-step anthropic-ui critique_plan" -> critique_plan
+            map run_shell_command command ~ "skill-step anthropic-ui build_board" -> build_board
+            map run_shell_command command ~ "skill-step anthropic-ui inspect_rendered_dom" -> inspect_rendered_dom
+            map run_shell_command command ~ "skill-step anthropic-ui exercise_route_filter" -> exercise_route_filter
+            map run_shell_command command ~ "skill-step anthropic-ui hand_off_board" -> hand_off_board
+            map run_shell_command command ~ "skill-step anthropic-ui inspect_evidence" -> inspect_evidence
+        }
+
+        harness copilot {
+            map bash command ~ "skill-step anthropic-ui plan_board" -> plan_board
+            map bash command ~ "skill-step anthropic-ui critique_plan" -> critique_plan
+            map bash command ~ "skill-step anthropic-ui build_board" -> build_board
+            map bash command ~ "skill-step anthropic-ui inspect_rendered_dom" -> inspect_rendered_dom
+            map bash command ~ "skill-step anthropic-ui exercise_route_filter" -> exercise_route_filter
+            map bash command ~ "skill-step anthropic-ui hand_off_board" -> hand_off_board
+            map bash command ~ "skill-step anthropic-ui inspect_evidence" -> inspect_evidence
+        }
+
+        harness goose {
+            map shell command ~ "skill-step anthropic-ui plan_board" -> plan_board
+            map shell command ~ "skill-step anthropic-ui critique_plan" -> critique_plan
+            map shell command ~ "skill-step anthropic-ui build_board" -> build_board
+            map shell command ~ "skill-step anthropic-ui inspect_rendered_dom" -> inspect_rendered_dom
+            map shell command ~ "skill-step anthropic-ui exercise_route_filter" -> exercise_route_filter
+            map shell command ~ "skill-step anthropic-ui hand_off_board" -> hand_off_board
+            map shell command ~ "skill-step anthropic-ui inspect_evidence" -> inspect_evidence
+        }
+
+        harness hermes {
+            map terminal command ~ "skill-step anthropic-ui plan_board" -> plan_board
+            map terminal command ~ "skill-step anthropic-ui critique_plan" -> critique_plan
+            map terminal command ~ "skill-step anthropic-ui build_board" -> build_board
+            map terminal command ~ "skill-step anthropic-ui inspect_rendered_dom" -> inspect_rendered_dom
+            map terminal command ~ "skill-step anthropic-ui exercise_route_filter" -> exercise_route_filter
+            map terminal command ~ "skill-step anthropic-ui hand_off_board" -> hand_off_board
+            map terminal command ~ "skill-step anthropic-ui inspect_evidence" -> inspect_evidence
+        }
+
+        harness pi {
+            map bash command ~ "skill-step anthropic-ui plan_board" -> plan_board
+            map bash command ~ "skill-step anthropic-ui critique_plan" -> critique_plan
+            map bash command ~ "skill-step anthropic-ui build_board" -> build_board
+            map bash command ~ "skill-step anthropic-ui inspect_rendered_dom" -> inspect_rendered_dom
+            map bash command ~ "skill-step anthropic-ui exercise_route_filter" -> exercise_route_filter
+            map bash command ~ "skill-step anthropic-ui hand_off_board" -> hand_off_board
+            map bash command ~ "skill-step anthropic-ui inspect_evidence" -> inspect_evidence
+        }
+
+        harness opencode {
+            map bash command ~ "skill-step anthropic-ui plan_board" -> plan_board
+            map bash command ~ "skill-step anthropic-ui critique_plan" -> critique_plan
+            map bash command ~ "skill-step anthropic-ui build_board" -> build_board
+            map bash command ~ "skill-step anthropic-ui inspect_rendered_dom" -> inspect_rendered_dom
+            map bash command ~ "skill-step anthropic-ui exercise_route_filter" -> exercise_route_filter
+            map bash command ~ "skill-step anthropic-ui hand_off_board" -> hand_off_board
+            map bash command ~ "skill-step anthropic-ui inspect_evidence" -> inspect_evidence
+        }
+
+        harness openclaw {
+            map exec command ~ "skill-step anthropic-ui plan_board" -> plan_board
+            map exec command ~ "skill-step anthropic-ui critique_plan" -> critique_plan
+            map exec command ~ "skill-step anthropic-ui build_board" -> build_board
+            map exec command ~ "skill-step anthropic-ui inspect_rendered_dom" -> inspect_rendered_dom
+            map exec command ~ "skill-step anthropic-ui exercise_route_filter" -> exercise_route_filter
+            map exec command ~ "skill-step anthropic-ui hand_off_board" -> hand_off_board
+            map exec command ~ "skill-step anthropic-ui inspect_evidence" -> inspect_evidence
+        }
+
+        harness cline {
+            map run_commands command ~ "skill-step anthropic-ui plan_board" -> plan_board
+            map run_commands command ~ "skill-step anthropic-ui critique_plan" -> critique_plan
+            map run_commands command ~ "skill-step anthropic-ui build_board" -> build_board
+            map run_commands command ~ "skill-step anthropic-ui inspect_rendered_dom" -> inspect_rendered_dom
+            map run_commands command ~ "skill-step anthropic-ui exercise_route_filter" -> exercise_route_filter
+            map run_commands command ~ "skill-step anthropic-ui hand_off_board" -> hand_off_board
+            map run_commands command ~ "skill-step anthropic-ui inspect_evidence" -> inspect_evidence
+        }
+
+        harness kiro {
+            map execute_bash|shell command ~ "skill-step anthropic-ui plan_board" -> plan_board
+            map execute_bash|shell command ~ "skill-step anthropic-ui critique_plan" -> critique_plan
+            map execute_bash|shell command ~ "skill-step anthropic-ui build_board" -> build_board
+            map execute_bash|shell command ~ "skill-step anthropic-ui inspect_rendered_dom" -> inspect_rendered_dom
+            map execute_bash|shell command ~ "skill-step anthropic-ui exercise_route_filter" -> exercise_route_filter
+            map execute_bash|shell command ~ "skill-step anthropic-ui hand_off_board" -> hand_off_board
+            map execute_bash|shell command ~ "skill-step anthropic-ui inspect_evidence" -> inspect_evidence
+        }
+
+        harness windsurf {
+            map mcp__skill_demo__plan_board -> plan_board
+            map mcp__skill_demo__critique_plan -> critique_plan
+            map mcp__skill_demo__build_board -> build_board
+            map mcp__skill_demo__inspect_rendered_dom -> inspect_rendered_dom
+            map mcp__skill_demo__exercise_route_filter -> exercise_route_filter
+            map mcp__skill_demo__hand_off_board -> hand_off_board
+            map mcp__skill_demo__inspect_evidence -> inspect_evidence
+        }
+    }
+
+    // InspectEvidence leaves every flag and the stage unchanged (implicit stutter).
+    next: PlanBoard | CritiquePlan | BuildBoard | InspectRenderedDom | ExerciseRouteFilter | HandOffBoard
+
+    verify Always(CurrentBoardEvidence) { depth 10 }
+}
