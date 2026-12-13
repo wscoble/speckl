@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import path, { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { compileSpec } from '../compile.js';
+import { emitSignalMjs } from '../generators/agent/signal-template.js';
 
 const policy = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'examples', 'skills', 'find-skills', 'Policy.speckdl');
 
@@ -123,6 +124,10 @@ describe('find-skills consent and review fail closed', () => {
     });
     expect(bare.can('InstallProjectSkill', {})).not.toBe(true);
 
+    const spacesClaim = signal(['apply', '--verifier', 'cli', '--outcome', 'approve', '--as', 'demo', '--claim', 'reviewer=   ', '--key', key]);
+    expect(spacesClaim.status).toBe(2);
+    expect(spacesClaim.stderr).toContain('missing claim: reviewer');
+    expect(stage()).toBe(5);
     const spaces = signal(['apply', '--verifier', 'cli', '--outcome', 'approve', '--as', 'demo', '--claim_reviewer', '   ', '--key', key]);
     expect(spaces.status).toBe(2);
     expect(spaces.stderr).toContain('missing claim: reviewer');
@@ -180,5 +185,64 @@ describe('find-skills consent and review fail closed', () => {
     expect(numeric.stderr).toContain('missing claim: reviewer');
     expect(JSON.parse(readFileSync(state, 'utf8')).machine.state.stage).toBe(5);
     rmSync(dir2, { recursive: true, force: true });
+  }, 60_000);
+
+  it('keeps the old empty-string check unless the claim says nonblank', () => {
+    const plain = emitSignalMjs('AgentPolicy');
+    const strict = emitSignalMjs('ReactSkillRecommendation', { nonblankClaims: true });
+    expect(plain).not.toContain('value.trim()');
+    expect(strict).toContain('c.nonblank');
+    expect(strict).toContain("value.trim()");
+
+    const dir3 = mkdtempSync(join(tmpdir(), 'speckl-nonblank-mix-'));
+    const out = join(dir3, 'out');
+    const state = join(dir3, 'rails', 'state.json');
+    const key = join(dir3, 'state.key');
+    const speck = join(dir3, 'Mini.speckdl');
+    writeFileSync(speck, [
+      'speck Mini {',
+      '    state { stage: Nat }',
+      '    init { stage := 0 }',
+      '    action Go {',
+      '        require stage == 0',
+      '        stage := 1',
+      '    }',
+      '    agent {',
+      '        stages stage {',
+      '            Idle = 0',
+      '            Awaiting = 1',
+      '            Done = 2',
+      '            Nope = 3',
+      '        }',
+      '        tool go -> Go effect act',
+      '        await Awaiting {',
+      '            signal review',
+      '            mode near',
+      '            require outcome in { approve, reject! }',
+      '            require claims { note: String, reviewer: String nonblank }',
+      '            on approve -> Done',
+      '            on reject -> Nope',
+      '        }',
+      '    }',
+      '    next: Go',
+      '}',
+      '',
+    ].join('\n'));
+    compileSpec(speck, { outputDir: out, target: 'agent', bomFormat: 'cdx', verifyDepth: 1 });
+    mkdirSync(join(dir3, 'rails'), { recursive: true });
+    const init = run(join(out, 'agent', 'signal.mjs'), ['init', '--dev', '--key', key, '--state', state], undefined, key);
+    expect(init.status, init.stderr).toBe(0);
+    const pre = run(join(out, 'agent', 'hook.mjs'), ['pre', '--state', state], { tool: 'go', input: {}, call_id: 'g' }, key);
+    const post = run(join(out, 'agent', 'hook.mjs'), ['post', '--state', state], { tool: 'go', input: {}, call_id: 'g', ok: true }, key);
+    expect(pre.status, pre.stderr).toBe(0);
+    expect(post.status, post.stderr).toBe(0);
+    const blankReviewer = run(join(out, 'agent', 'signal.mjs'), ['apply', '--verifier', 'cli', '--outcome', 'approve', '--as', 'demo', '--claim_note', 'hello', '--claim_reviewer', '   ', '--key', key, '--state', state], undefined, key);
+    expect(blankReviewer.status, blankReviewer.stderr).toBe(2);
+    expect(blankReviewer.stderr).toContain('missing claim: reviewer');
+    expect(JSON.parse(readFileSync(state, 'utf8')).machine.state.stage).toBe(1);
+    const spacesNote = run(join(out, 'agent', 'signal.mjs'), ['apply', '--verifier', 'cli', '--outcome', 'approve', '--as', 'demo', '--claim_note', '   ', '--claim_reviewer', 'demo', '--key', key, '--state', state], undefined, key);
+    expect(spacesNote.status, spacesNote.stderr).toBe(0);
+    expect(JSON.parse(readFileSync(state, 'utf8')).machine.state.stage).toBe(2);
+    rmSync(dir3, { recursive: true, force: true });
   }, 60_000);
 });

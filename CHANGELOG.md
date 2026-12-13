@@ -409,7 +409,7 @@ alias.
 ### Fixed
 
 - **Line walker `event` kpi tag.** The test-only line walker now parses `event Name kpi "<tag>" { }` and `event Name external kpi "<tag>" { }` the same way the live parser does, including a one-line event. A `}` inside the kpi string is not the closer. An empty kpi string, a kpi that is not a string, and `kpi` before `external` are still errors. `compiler/src/__tests__/line-walker-copy.test.ts` covers `parses an event kpi tag the same way as the live parser`.
-- **`nonblank` claim.** `require claims { reviewer: String nonblank }` makes that claim's generated `signal.mjs` reject a missing value, an empty string, a whitespace-only string, and a non-string. Specs that do not write `nonblank` keep the previous empty-string check, and their `signal.mjs` bytes do not change. `examples/skills/find-skills/Policy.speckdl` uses it. `compiler/src/__tests__/skill-consent-fail-closed.test.ts` covers the spaces-only CLI claim and a numeric plug-in claim.
+- **`nonblank` claim.** `require claims { reviewer: String nonblank }` makes that claim's generated `signal.mjs` reject a missing value, an empty string, a whitespace-only string, and a non-string. Specs that do not write `nonblank` keep the previous empty-string check, and their `signal.mjs` bytes do not change. `examples/skills/find-skills/Policy.speckdl` uses it. `compiler/src/__tests__/skill-consent-fail-closed.test.ts` covers the spaces-only CLI claim, a numeric plug-in claim, and a wait that mixes a plain claim with a `nonblank` claim. A spec that omits `nonblank` still emits `signal.mjs` with no `value.trim()`.
 
 - **Z3 backends mis-lowered string-heavy spec forms** (greybeard-specks
   GRE-988). Four compiler bugs surfaced as Z3-ERRORs on string-heavy specs:
