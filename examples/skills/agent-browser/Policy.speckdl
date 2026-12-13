@@ -1,0 +1,200 @@
+speck GallerySnapshotLoop {
+    state {
+        stage: Nat
+        refsFresh: Bool
+    }
+
+    init {
+        stage := 0
+        refsFresh := false
+    }
+
+    invariant FreshRefsOnlyInReadyViews {
+        refsFresh == (stage == 1 or stage == 3)
+    }
+
+    // Each view has a pair of stages: needs snapshot, then ready.
+    action SnapshotView {
+        require stage == 0 or stage == 2
+        refsFresh := true
+        stage := stage + 1
+    }
+
+    action OpenAlbum {
+        require stage == 1 and refsFresh
+        refsFresh := false
+        stage := 2
+    }
+
+    action SelectPhoto {
+        require stage == 3 and refsFresh
+        refsFresh := false
+        stage := 4
+    }
+
+    event PhotoConfirmed kpi "gallery.confirmation" { }
+
+    action ConfirmSelection {
+        require stage == 4
+        stage := 5
+        emit PhotoConfirmed { }
+    }
+
+    action ResetGallery {
+        require stage >= 1 and stage <= 4
+        refsFresh := false
+        stage := 0
+    }
+
+    action InspectView {
+        require stage != 5
+        return true
+    }
+
+    agent {
+        instruction "Use only the local gallery fixture. Snapshot each new view before using its refs, then check the preview before reporting success."
+        prompt tool reset_gallery stage GalleryReady "If opening Coast failed, reset to the gallery and take a new snapshot before retrying."
+        prompt tool snapshot_view stage AlbumNeedsSnapshot "Discard the gallery refs. If the Dunes photo is missing, wait for the Coast album to load and retry snapshot_view."
+
+        stages stage {
+            GalleryNeedsSnapshot = 0
+            GalleryReady = 1
+            AlbumNeedsSnapshot = 2
+            AlbumReady = 3
+            PhotoSelected = 4
+            Confirmed = 5
+        }
+
+        tool snapshot_view -> SnapshotView effect act description "Capture interactive refs for the current view, including the expected target."
+        tool open_album -> OpenAlbum effect act description "Use the gallery ref for Coast to open a new album view."
+        tool select_photo -> SelectPhoto effect act description "Use the album ref for Dunes to show its preview."
+        tool confirm_selection -> ConfirmSelection effect act description "Check that the preview identifies Coast / Dunes and record completion."
+        tool reset_gallery -> ResetGallery effect act description "Return to the gallery and discard the selection and all refs."
+        tool inspect_view -> InspectView effect observe description "Read the current view title without capturing refs."
+
+        // Fixture interfaces, not general shell access. See the replay guide.
+        harness claude-code {
+            map Bash command ~ "skill-step agent-browser snapshot_view" -> snapshot_view
+            map Bash command ~ "skill-step agent-browser open_album" -> open_album
+            map Bash command ~ "skill-step agent-browser select_photo" -> select_photo
+            map Bash command ~ "skill-step agent-browser confirm_selection" -> confirm_selection
+            map Bash command ~ "skill-step agent-browser reset_gallery" -> reset_gallery
+            map Bash command ~ "skill-step agent-browser inspect_view" -> inspect_view
+        }
+
+        harness cursor {
+            map Shell command ~ "skill-step agent-browser snapshot_view" -> snapshot_view
+            map Shell command ~ "skill-step agent-browser open_album" -> open_album
+            map Shell command ~ "skill-step agent-browser select_photo" -> select_photo
+            map Shell command ~ "skill-step agent-browser confirm_selection" -> confirm_selection
+            map Shell command ~ "skill-step agent-browser reset_gallery" -> reset_gallery
+            map Shell command ~ "skill-step agent-browser inspect_view" -> inspect_view
+        }
+
+        harness codex {
+            map mcp__skill_demo__snapshot_view -> snapshot_view
+            map mcp__skill_demo__open_album -> open_album
+            map mcp__skill_demo__select_photo -> select_photo
+            map mcp__skill_demo__confirm_selection -> confirm_selection
+            map mcp__skill_demo__reset_gallery -> reset_gallery
+            map mcp__skill_demo__inspect_view -> inspect_view
+        }
+
+        harness gemini {
+            map run_shell_command command ~ "skill-step agent-browser snapshot_view" -> snapshot_view
+            map run_shell_command command ~ "skill-step agent-browser open_album" -> open_album
+            map run_shell_command command ~ "skill-step agent-browser select_photo" -> select_photo
+            map run_shell_command command ~ "skill-step agent-browser confirm_selection" -> confirm_selection
+            map run_shell_command command ~ "skill-step agent-browser reset_gallery" -> reset_gallery
+            map run_shell_command command ~ "skill-step agent-browser inspect_view" -> inspect_view
+        }
+
+        harness copilot {
+            map bash command ~ "skill-step agent-browser snapshot_view" -> snapshot_view
+            map bash command ~ "skill-step agent-browser open_album" -> open_album
+            map bash command ~ "skill-step agent-browser select_photo" -> select_photo
+            map bash command ~ "skill-step agent-browser confirm_selection" -> confirm_selection
+            map bash command ~ "skill-step agent-browser reset_gallery" -> reset_gallery
+            map bash command ~ "skill-step agent-browser inspect_view" -> inspect_view
+        }
+
+        harness goose {
+            map shell command ~ "skill-step agent-browser snapshot_view" -> snapshot_view
+            map shell command ~ "skill-step agent-browser open_album" -> open_album
+            map shell command ~ "skill-step agent-browser select_photo" -> select_photo
+            map shell command ~ "skill-step agent-browser confirm_selection" -> confirm_selection
+            map shell command ~ "skill-step agent-browser reset_gallery" -> reset_gallery
+            map shell command ~ "skill-step agent-browser inspect_view" -> inspect_view
+        }
+
+        harness hermes {
+            map terminal command ~ "skill-step agent-browser snapshot_view" -> snapshot_view
+            map terminal command ~ "skill-step agent-browser open_album" -> open_album
+            map terminal command ~ "skill-step agent-browser select_photo" -> select_photo
+            map terminal command ~ "skill-step agent-browser confirm_selection" -> confirm_selection
+            map terminal command ~ "skill-step agent-browser reset_gallery" -> reset_gallery
+            map terminal command ~ "skill-step agent-browser inspect_view" -> inspect_view
+        }
+
+        harness pi {
+            map bash command ~ "skill-step agent-browser snapshot_view" -> snapshot_view
+            map bash command ~ "skill-step agent-browser open_album" -> open_album
+            map bash command ~ "skill-step agent-browser select_photo" -> select_photo
+            map bash command ~ "skill-step agent-browser confirm_selection" -> confirm_selection
+            map bash command ~ "skill-step agent-browser reset_gallery" -> reset_gallery
+            map bash command ~ "skill-step agent-browser inspect_view" -> inspect_view
+        }
+
+        harness opencode {
+            map bash command ~ "skill-step agent-browser snapshot_view" -> snapshot_view
+            map bash command ~ "skill-step agent-browser open_album" -> open_album
+            map bash command ~ "skill-step agent-browser select_photo" -> select_photo
+            map bash command ~ "skill-step agent-browser confirm_selection" -> confirm_selection
+            map bash command ~ "skill-step agent-browser reset_gallery" -> reset_gallery
+            map bash command ~ "skill-step agent-browser inspect_view" -> inspect_view
+        }
+
+        harness openclaw {
+            map exec command ~ "skill-step agent-browser snapshot_view" -> snapshot_view
+            map exec command ~ "skill-step agent-browser open_album" -> open_album
+            map exec command ~ "skill-step agent-browser select_photo" -> select_photo
+            map exec command ~ "skill-step agent-browser confirm_selection" -> confirm_selection
+            map exec command ~ "skill-step agent-browser reset_gallery" -> reset_gallery
+            map exec command ~ "skill-step agent-browser inspect_view" -> inspect_view
+        }
+
+        harness cline {
+            map run_commands command ~ "skill-step agent-browser snapshot_view" -> snapshot_view
+            map run_commands command ~ "skill-step agent-browser open_album" -> open_album
+            map run_commands command ~ "skill-step agent-browser select_photo" -> select_photo
+            map run_commands command ~ "skill-step agent-browser confirm_selection" -> confirm_selection
+            map run_commands command ~ "skill-step agent-browser reset_gallery" -> reset_gallery
+            map run_commands command ~ "skill-step agent-browser inspect_view" -> inspect_view
+        }
+
+        harness kiro {
+            map execute_bash|shell command ~ "skill-step agent-browser snapshot_view" -> snapshot_view
+            map execute_bash|shell command ~ "skill-step agent-browser open_album" -> open_album
+            map execute_bash|shell command ~ "skill-step agent-browser select_photo" -> select_photo
+            map execute_bash|shell command ~ "skill-step agent-browser confirm_selection" -> confirm_selection
+            map execute_bash|shell command ~ "skill-step agent-browser reset_gallery" -> reset_gallery
+            map execute_bash|shell command ~ "skill-step agent-browser inspect_view" -> inspect_view
+        }
+
+        harness windsurf {
+            map mcp__skill_demo__snapshot_view -> snapshot_view
+            map mcp__skill_demo__open_album -> open_album
+            map mcp__skill_demo__select_photo -> select_photo
+            map mcp__skill_demo__confirm_selection -> confirm_selection
+            map mcp__skill_demo__reset_gallery -> reset_gallery
+            map mcp__skill_demo__inspect_view -> inspect_view
+        }
+    }
+
+    // InspectView changes no state and is covered by the solver's stuttering step.
+    next: SnapshotView | OpenAlbum | SelectPhoto | ConfirmSelection | ResetGallery
+
+    verify Always(FreshRefsOnlyInReadyViews) {
+        depth 10
+    }
+}
