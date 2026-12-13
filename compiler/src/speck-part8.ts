@@ -194,7 +194,7 @@ export function parseAgentBlockMultiline(lines: string[], startIndex: number, st
       let mode: 'near' | 'in' | '' = '';
       let outcomes: string[] = [];
       let rejects: string[] = [];
-      const claims: { name: string; typeName: string }[] = [];
+      const claims: { name: string; typeName: string; nonblank?: boolean }[] = [];
       const on: { outcome: string; target: string }[] = [];
       let timeout: AgentAwaitSpec['timeout'];
       // null = no clause. names === null = `bind call` (every accepting outcome).
@@ -250,11 +250,13 @@ export function parseAgentBlockMultiline(lines: string[], startIndex: number, st
             for (const part of body.split(',')) {
               const p = part.trim();
               if (!p) continue;
-              const pm = p.match(/^(\w+)\s*:\s*(\w+)$/);
+              const pm = p.match(/^(\w+)\s*:\s*(\w+)(?:\s+(nonblank))?$/);
               if (!pm) {
                 throw new Error(`Parse error in await ${state}: claim must be name: Type, got ${JSON.stringify(p)}`);
               }
-              claims.push({ name: pm[1], typeName: pm[2] });
+              const claim: { name: string; typeName: string; nonblank?: boolean } = { name: pm[1], typeName: pm[2] };
+              if (pm[3]) claim.nonblank = true;
+              claims.push(claim);
             }
           }
           j++;

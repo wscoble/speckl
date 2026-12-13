@@ -3,7 +3,8 @@
 // compares this copy with that parser. Later edits store different spans on
 // the AST, so this file compares lowered IR. Delete compiler/src/line-walker
 // and the tests that import it after that comparison is no longer run.
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -59,6 +60,63 @@ const rejections: { name: string; file: string; src: string; error: string }[] =
 ];
 
 describe('line walker copy', () => {
+  it('parses an event kpi tag the same way as the live parser', () => {
+    const src = 'speck S {\n    event SkillInstalled kpi "skills.project_install" { }\n    event ExternalNote external kpi "notes" { }\n}\n';
+    const copyAst = copy(src, 'kpi.speckdl');
+    const liveAst = live(src, 'kpi.speckdl');
+    const kpiOf = (ast: { specks: { members: { type: string; name?: string; kpi?: string }[] }[] }, name: string) => {
+      const ev = ast.specks[0].members.find(m => m.type === 'event' && m.name === name);
+      return ev && ev.kpi;
+    };
+    expect(kpiOf(copyAst, 'SkillInstalled')).toBe('skills.project_install');
+    expect(kpiOf(liveAst, 'SkillInstalled')).toBe('skills.project_install');
+    expect(kpiOf(copyAst, 'ExternalNote')).toBe('notes');
+    const file = join(mkdtempSync(join(tmpdir(), 'speckl-kpi-')), 'kpi.speckdl');
+    writeFileSync(file, src);
+    const copyIr = lower(copy(src, file), { filePath: file, resolveImports: false });
+    const liveIr = lower(live(src, file), { filePath: file, resolveImports: false });
+    expect(JSON.stringify(copyIr)).toBe(JSON.stringify(liveIr));
+    expect(copyIr.specks[0].facets.behavior.events.find(e => e.name === 'SkillInstalled')?.kpi).toBe('skills.project_install');
+
+    const policy = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', '..', 'examples', 'skills', 'find-skills', 'Policy.speckdl');
+    const policyText = readFileSync(policy, 'utf8');
+    type ClaimAst = { specks: { members: { type: string; awaits?: { claims: { name: string; typeName: string; nonblank?: boolean }[] }[] }[] }[] };
+    const claimOf = (ast: ClaimAst) => ast.specks[0].members.find(m => m.type === 'agent')?.awaits?.[0].claims[0];
+    expect(claimOf(copy(policyText, policy) as ClaimAst)).toEqual({ name: 'reviewer', typeName: 'String', nonblank: true });
+    expect(claimOf(live(policyText, policy) as ClaimAst)).toEqual({ name: 'reviewer', typeName: 'String', nonblank: true });
+    const policyCopyIr = lower(copy(policyText, policy), { filePath: policy, resolveImports: false });
+    const policyLiveIr = lower(live(policyText, policy), { filePath: policy, resolveImports: false });
+    expect(JSON.stringify(policyCopyIr)).toBe(JSON.stringify(policyLiveIr));
+    expect(policyCopyIr.specks[0].facets.behavior.agent?.awaits[0].claims).toEqual([{ name: 'reviewer', typeName: 'String' }]);
+
+    const braced = 'speck A {\n    event E kpi "a}b" { }\n}\nspeck B {\n    event F kpi "a{b" { }\n}\n';
+    const bracedFile = join(mkdtempSync(join(tmpdir(), 'speckl-kpi-brace-')), 'brace.speckdl');
+    writeFileSync(bracedFile, braced);
+    const bracedCopy = copy(braced, bracedFile);
+    const bracedLive = live(braced, bracedFile);
+    expect(bracedCopy.specks.map(s => s.name)).toEqual(['A', 'B']);
+    expect(bracedLive.specks.map(s => s.name)).toEqual(['A', 'B']);
+    const bracedKpi = (ast: { specks: { members: { type: string; kpi?: string }[] }[] }, i: number) => {
+      const ev = ast.specks[i].members.find(m => m.type === 'event');
+      return ev && ev.kpi;
+    };
+    expect(bracedKpi(bracedCopy, 0)).toBe('a}b');
+    expect(bracedKpi(bracedCopy, 1)).toBe('a{b');
+    expect(JSON.stringify(lower(bracedCopy, { filePath: bracedFile, resolveImports: false })))
+      .toBe(JSON.stringify(lower(bracedLive, { filePath: bracedFile, resolveImports: false })));
+
+    for (const bad of [
+      'speck S {\n    event E kpi "" { }\n}\n',
+      'speck S {\n    event E kpi notes { }\n}\n',
+      'speck S {\n    event E kpi { }\n}\n',
+      'speck S {\n    event E kpi "x" external { }\n}\n',
+    ]) {
+      const fromCopy = errorOf(copy, bad, 'bad.speckdl');
+      expect(fromCopy, bad).toBe(errorOf(live, bad, 'bad.speckdl'));
+      expect(fromCopy).toMatch(/Failed to parse event/);
+    }
+  });
+
   it('lowers every speck in the repo to the same IR as the live parser', () => {
     const root = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', '..');
     const files: string[] = [];

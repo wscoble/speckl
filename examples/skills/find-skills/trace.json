@@ -1,0 +1,21 @@
+[
+  ["deny", "review_source", "Idle"],
+  ["ok", "discover_skill", "CandidateFound"],
+  ["ok", "review_popularity", "PopularityReviewed"],
+  ["fail", "review_source", "PopularityReviewed"],
+  ["deny", "recommend_skill", "PopularityReviewed"],
+  ["ok", "review_source", "ReadyToRecommend"],
+  ["ok", "recommend_skill", "AwaitingUser"],
+  ["ok", "inspect_candidate", "AwaitingUser"],
+  ["deny", "install_project_skill", "AwaitingUser"],
+  ["signal", "reject", "Rejected"],
+  ["deny", "install_project_skill", "Rejected"],
+  ["ok", "discover_skill", "CandidateFound"],
+  ["ok", "review_source", "SourceReviewed"],
+  ["deny", "recommend_skill", "SourceReviewed"],
+  ["ok", "review_popularity", "ReadyToRecommend"],
+  ["ok", "recommend_skill", "AwaitingUser"],
+  ["signal", "approve", "Approved"],
+  ["ok", "install_project_skill", "Installed"],
+  ["deny", "install_project_skill", "Installed"]
+]

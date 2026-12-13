@@ -1,6 +1,23 @@
 // Emits signal.mjs — init state + apply verified signals.
 
-export function emitSignalMjs(speckName: string): string {
+export function emitSignalMjs(speckName: string, opts?: { nonblankClaims?: boolean }): string {
+  // Default text must stay byte-identical to the historical template. Only a
+  // spec that marks a claim `nonblank` gets the stricter loop, and only that
+  // spec's signal.mjs changes.
+  const claimCheck = opts?.nonblankClaims
+    ? `    for (const c of waiting.claims) {
+      const value = vs.claims[c.name];
+      if (c.nonblank) {
+        if (typeof value !== 'string' || value.trim() === '') fail('missing claim: ' + c.name, 2);
+      } else if (value === undefined || value === null || value === '') {
+        fail('missing claim: ' + c.name, 2);
+      }
+    }`
+    : `    for (const c of waiting.claims) {
+      if (vs.claims[c.name] === undefined || vs.claims[c.name] === null || vs.claims[c.name] === '') {
+        fail('missing claim: ' + c.name, 2);
+      }
+    }`;
   return `#!/usr/bin/env node
 /**
  * Speckl signal tooling for ${speckName}.
@@ -521,11 +538,7 @@ async function cmdApply(args) {
     const vs = await verifySignal(args, state, waiting);
     if (vs.signal !== waiting.signal) fail('wrong signal: expected ' + waiting.signal + ' got ' + vs.signal, 2);
     if (!waiting.outcomes.includes(vs.outcome)) fail('disallowed outcome: ' + vs.outcome, 2);
-    for (const c of waiting.claims) {
-      if (vs.claims[c.name] === undefined || vs.claims[c.name] === null || vs.claims[c.name] === '') {
-        fail('missing claim: ' + c.name, 2);
-      }
-    }
+${claimCheck}
     const on = waiting.on.find(o => o.outcome === vs.outcome);
     if (!on) fail('no on-transition for outcome ' + vs.outcome, 2);
 
