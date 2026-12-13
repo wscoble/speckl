@@ -1,0 +1,19 @@
+[
+  ["ok", "draft_spec", "SpecDrafted"],
+  ["ok", "publish_spec", "SpecPublished"],
+  ["ok", "draft_slices", "SlicesDrafted"],
+  ["ok", "request_slice_review", "AwaitingSliceReview"],
+  ["ok", "inspect_slices", "AwaitingSliceReview"],
+  ["deny", "publish_blocker", "AwaitingSliceReview"],
+  ["signal", "reject", "Rejected"],
+  ["deny", "publish_spec", "Rejected"],
+  ["deny", "request_slice_review", "Rejected"],
+  ["ok", "draft_slices", "SlicesDrafted"],
+  ["ok", "request_slice_review", "AwaitingSliceReview"],
+  ["signal", "approve", "Approved"],
+  ["fail", "publish_blocker", "Approved"],
+  ["deny", "publish_dependent", "Approved"],
+  ["ok", "publish_blocker", "BlockerPublished"],
+  ["ok", "publish_dependent", "TicketsPublished"],
+  ["deny", "publish_dependent", "TicketsPublished"]
+]
