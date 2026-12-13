@@ -102,19 +102,21 @@ describe('line walker copy', () => {
       { name: 'reviewer', typeName: 'String' },
     ]);
 
-    const braced = 'speck A {\n    event E kpi "a}b" { }\n}\nspeck B {\n    event F kpi "a{b" { }\n}\n';
+    const braced = 'speck A {\n    event E kpi "a}b" { }\n}\nspeck B {\n    event F kpi "a{b" { }\n}\nspeck C {\n    event G kpi "x" { } // {\n}\n';
     const bracedFile = join(mkdtempSync(join(tmpdir(), 'speckl-kpi-brace-')), 'brace.speckdl');
     writeFileSync(bracedFile, braced);
     const bracedCopy = copy(braced, bracedFile);
     const bracedLive = live(braced, bracedFile);
-    expect(bracedCopy.specks.map(s => s.name)).toEqual(['A', 'B']);
-    expect(bracedLive.specks.map(s => s.name)).toEqual(['A', 'B']);
+    expect(bracedCopy.specks.map(s => s.name)).toEqual(['A', 'B', 'C']);
+    expect(bracedLive.specks.map(s => s.name)).toEqual(['A', 'B', 'C']);
     const bracedKpi = (ast: { specks: { members: { type: string; kpi?: string }[] }[] }, i: number) => {
       const ev = ast.specks[i].members.find(m => m.type === 'event');
       return ev && ev.kpi;
     };
     expect(bracedKpi(bracedCopy, 0)).toBe('a}b');
     expect(bracedKpi(bracedCopy, 1)).toBe('a{b');
+    expect(bracedKpi(bracedCopy, 2)).toBe('x');
+    expect(bracedKpi(bracedLive, 2)).toBe('x');
     expect(JSON.stringify(lower(bracedCopy, { filePath: bracedFile, resolveImports: false })))
       .toBe(JSON.stringify(lower(bracedLive, { filePath: bracedFile, resolveImports: false })));
 

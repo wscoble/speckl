@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { compileSpec } from '../compile.js';
 import { emitSignalMjs } from '../generators/agent/signal-template.js';
 
@@ -216,6 +217,19 @@ describe('nonblank claim is opt-in', () => {
     const spaces = run(join(out, 'agent', 'signal.mjs'), ['apply', '--verifier', 'cli', '--outcome', 'approve', '--as', 'demo', '--claim_note', '   ', '--key', key, '--state', state], key);
     expect(spaces.status, spaces.stderr).toBe(0);
     expect(stageOf(state)).toBe(2);
+    rmSync(dir, { recursive: true, force: true });
+  }, 60_000);
+
+  it('keeps an existing example signal.mjs byte-identical when the spec omits nonblank', () => {
+    const speck = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', '..', 'examples', 'AgentPolicy.speckdl');
+    const dir = mkdtempSync(join(tmpdir(), 'speckl-nonblank-existing-'));
+    const out = join(dir, 'out');
+    compileSpec(speck, { outputDir: out, target: 'agent', bomFormat: 'cdx', verifyDepth: 1 });
+    const generated = readFileSync(join(out, 'agent', 'signal.mjs'), 'utf8');
+    expect(generated).toBe(emitSignalMjs('AgentPolicy'));
+    expect(generated).not.toContain('value.trim()');
+    const config = JSON.parse(readFileSync(join(out, 'agent', 'agent-config.json'), 'utf8'));
+    expect(config.awaits[0].claims.some((c: { nonblank?: boolean }) => c.nonblank)).toBe(false);
     rmSync(dir, { recursive: true, force: true });
   }, 60_000);
 });

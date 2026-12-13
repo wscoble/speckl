@@ -1,6 +1,6 @@
 # Priority and kpi syntax
 
-An action may declare `priority P0`. A domain may declare `priority P0`. An event may declare `kpi "notes"`. `priority := 1` stays an assignment. A priority that is not an identifier, a second priority, and a kpi that is not a string are errors. Two kpi tags for one event name are an error. A `}` inside a kpi string or a `//` comment does not end the speck.
+An action may declare `priority P0`. A domain may declare `priority P0`. An event may declare `kpi "notes"`, including `event Name kpi "<tag>" { }` and `event Name external kpi "<tag>" { }`. `priority := 1` stays an assignment. A priority that is not an identifier, a second priority, and a kpi that is not a string are errors. An empty kpi string and `kpi` before `external` are errors. Two kpi tags for one event name are an error. A `}` or `{` inside a kpi string, or a `}` in a `//` comment, does not end the speck. The test-only line walker accepts those same forms.
 
 This slice does not copy the labels onto tools, and it does not enforce a queue. It does not route events or run a tick.
 

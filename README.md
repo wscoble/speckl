@@ -61,6 +61,8 @@ Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 For agent rails in Claude Code, Cursor, Codex CLI, Gemini CLI, GitHub Copilot
 CLI, Goose, Hermes Agent, Pi, OpenCode, OpenClaw, Cline, Kiro or Windsurf, see
 [docs/harness-adapters.md](docs/harness-adapters.md).
+An event may carry `kpi "<tag>"`. See [docs/signal-syntax.md](docs/signal-syntax.md).
+A required claim may say `nonblank`. See [docs/agent-signals.md](docs/agent-signals.md).
 
 `speckl <file> -t n8n` writes an n8n workflow and a verify script. `n8n import:workflow` accepts the workflow JSON. Test: `imports every generated example workflow with n8n import:workflow`.
 See [docs/n8n-target.md](docs/n8n-target.md). The workflow is general-purpose
