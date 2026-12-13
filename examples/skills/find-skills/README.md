@@ -37,15 +37,17 @@ each check honestly, show the evidence and limit writes to that project.
 The policy cannot verify the evidence or installed contents. Approval covers
 the stage, not a package digest; the demo does not authenticate a real user.
 
-A `review` signal does not approve when the reviewer claim is missing or
-empty. The stage stays `AwaitingUser`. An outcome outside `approve` and
-`reject` does not approve. A failed review post does not advance the stage.
-`install_project_skill` also requires both review flags, so a stage value of
-Approved with either flag false is still denied. The dev CLI verifier is not
-a signed approval. A reviewer claim that is only spaces is still a non-empty
-string, and this checker does not reject it. A non-string claim is not
-rejected by that empty-string check. `compiler/src/__tests__/skill-consent-fail-closed.test.ts`
-covers the refusals above, not the spaces-only case.
+A `review` signal does not approve when the reviewer claim is missing,
+empty, only spaces, or not a string. The spec writes `reviewer: String nonblank`,
+so this example's generated `signal.mjs` rejects those. The stage stays
+`AwaitingUser`. An outcome outside `approve` and `reject` does not approve.
+A failed review post does not advance the stage. `install_project_skill` also
+requires both review flags, so a stage value of Approved with either flag
+false is still denied. Rejection does not itself clear the flags.
+`discover_skill` does, and it is the only way back toward a recommendation.
+The dev CLI verifier is not a signed approval.
+`compiler/src/__tests__/skill-consent-fail-closed.test.ts` covers these refusals,
+including a spaces-only CLI claim and a plug-in that returns a numeric reviewer.
 
 ## What the hook refuses
 

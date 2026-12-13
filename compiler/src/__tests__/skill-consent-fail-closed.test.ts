@@ -1,9 +1,9 @@
 // Consent and review refusals for examples/skills/find-skills.
-// A missing, blank, or non-string reviewer claim must not approve.
+// A missing, empty, whitespace-only, or non-string reviewer claim must not approve.
 // A failed review must not advance. Install still requires both review flags.
 import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, mkdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path, { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -123,6 +123,15 @@ describe('find-skills consent and review fail closed', () => {
     });
     expect(bare.can('InstallProjectSkill', {})).not.toBe(true);
 
+    const spaces = signal(['apply', '--verifier', 'cli', '--outcome', 'approve', '--as', 'demo', '--claim_reviewer', '   ', '--key', key]);
+    expect(spaces.status).toBe(2);
+    expect(spaces.stderr).toContain('missing claim: reviewer');
+    expect(stage()).toBe(5);
+    const spacesFlag = signal(['apply', '--verifier', 'cli', '--outcome', 'approve', '--as', 'demo', '--reviewer', '   ', '--key', key]);
+    expect(spacesFlag.status).toBe(2);
+    expect(spacesFlag.stderr).toContain('missing claim: reviewer');
+    expect(stage()).toBe(5);
+
     const approved = signal(['apply', '--verifier', 'cli', '--outcome', 'approve', '--as', 'demo', '--claim_reviewer', 'demo', '--key', key]);
     expect(approved.status, approved.stderr).toBe(0);
     expect(stage()).toBe(6);
@@ -136,5 +145,40 @@ describe('find-skills consent and review fail closed', () => {
     expect(stage()).toBe(8);
 
     rmSync(dir, { recursive: true, force: true });
+  }, 60_000);
+
+  it('refuses a non-string reviewer claim from a plug-in', () => {
+    const dir2 = mkdtempSync(join(tmpdir(), 'speckl-consent-num-'));
+    const out = join(dir2, 'out');
+    const state = join(dir2, 'rails', 'state.json');
+    const key = join(dir2, 'state.key');
+    const plugin = join(dir2, 'number-claim.mjs');
+    writeFileSync(plugin, [
+      'export const name = "number-claim";',
+      'export async function verify(opts, expect, ctx) {',
+      '  return { ok: true, signal: {',
+      '    signal: expect.signal, outcome: "approve", claims: { reviewer: 1 },',
+      '    evidence: "num:" + Math.random(), run: ctx.runId, nonce: opts.nonce || "n-1",',
+      '  } };',
+      '}',
+      '',
+    ].join('\n'));
+    writeFileSync(join(dir2, 'plugins.json'), JSON.stringify({ n: { module: plugin } }));
+    compileSpec(policy, { outputDir: out, target: 'agent', bomFormat: 'cdx', verifyDepth: 1 });
+    mkdirSync(join(dir2, 'rails'), { recursive: true });
+    const init = run(join(out, 'agent', 'signal.mjs'), ['init', '--dev', '--key', key, '--plugins', join(dir2, 'plugins.json'), '--state', state], undefined, key);
+    expect(init.status, init.stderr).toBe(0);
+    function hook2(phase: 'pre' | 'post', msg: object) {
+      return run(join(out, 'agent', 'hook.mjs'), [phase, '--state', state], msg, key);
+    }
+    for (const [tool, id] of [['discover_skill', 'd'], ['review_source', 's'], ['review_popularity', 'p'], ['recommend_skill', 'r']] as const) {
+      expect(hook2('pre', { tool, input: {}, call_id: id }).status, tool).toBe(0);
+      expect(hook2('post', { tool, input: {}, call_id: id, ok: true }).status, tool).toBe(0);
+    }
+    const numeric = run(join(out, 'agent', 'signal.mjs'), ['apply', '--verifier', 'plugin:n', '--outcome', 'approve', '--nonce', 'n-1', '--state', state], undefined, key);
+    expect(numeric.status, numeric.stderr).toBe(2);
+    expect(numeric.stderr).toContain('missing claim: reviewer');
+    expect(JSON.parse(readFileSync(state, 'utf8')).machine.state.stage).toBe(5);
+    rmSync(dir2, { recursive: true, force: true });
   }, 60_000);
 });

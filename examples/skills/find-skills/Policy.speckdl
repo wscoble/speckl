@@ -84,7 +84,7 @@ speck ReactSkillRecommendation {
             signal review
             mode near
             require outcome in { approve, reject! }
-            require claims { reviewer: String }
+            require claims { reviewer: String nonblank }
             on approve -> Approved
             on reject -> Rejected
             timeout 24h -> reject

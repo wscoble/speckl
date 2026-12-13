@@ -78,6 +78,17 @@ describe('line walker copy', () => {
     expect(JSON.stringify(copyIr)).toBe(JSON.stringify(liveIr));
     expect(copyIr.specks[0].facets.behavior.events.find(e => e.name === 'SkillInstalled')?.kpi).toBe('skills.project_install');
 
+    const policy = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', '..', 'examples', 'skills', 'find-skills', 'Policy.speckdl');
+    const policyText = readFileSync(policy, 'utf8');
+    type ClaimAst = { specks: { members: { type: string; awaits?: { claims: { name: string; typeName: string; nonblank?: boolean }[] }[] }[] }[] };
+    const claimOf = (ast: ClaimAst) => ast.specks[0].members.find(m => m.type === 'agent')?.awaits?.[0].claims[0];
+    expect(claimOf(copy(policyText, policy) as ClaimAst)).toEqual({ name: 'reviewer', typeName: 'String', nonblank: true });
+    expect(claimOf(live(policyText, policy) as ClaimAst)).toEqual({ name: 'reviewer', typeName: 'String', nonblank: true });
+    const policyCopyIr = lower(copy(policyText, policy), { filePath: policy, resolveImports: false });
+    const policyLiveIr = lower(live(policyText, policy), { filePath: policy, resolveImports: false });
+    expect(JSON.stringify(policyCopyIr)).toBe(JSON.stringify(policyLiveIr));
+    expect(policyCopyIr.specks[0].facets.behavior.agent?.awaits[0].claims).toEqual([{ name: 'reviewer', typeName: 'String' }]);
+
     const braced = 'speck A {\n    event E kpi "a}b" { }\n}\nspeck B {\n    event F kpi "a{b" { }\n}\n';
     const bracedFile = join(mkdtempSync(join(tmpdir(), 'speckl-kpi-brace-')), 'brace.speckdl');
     writeFileSync(bracedFile, braced);
