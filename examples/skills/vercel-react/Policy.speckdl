@@ -1,0 +1,265 @@
+speck ReactSnapshotReview {
+    state {
+        stage: Nat
+        waterfallsChecked: Bool
+        bundleChecked: Bool
+        guidelinesPinned: Bool
+        designChecked: Bool
+        locationsChecked: Bool
+    }
+
+    init {
+        stage := 0
+        waterfallsChecked := false
+        bundleChecked := false
+        guidelinesPinned := false
+        designChecked := false
+        locationsChecked := false
+    }
+
+    invariant CurrentReviewEvidence {
+        (stage == 0 implies not (waterfallsChecked or bundleChecked or guidelinesPinned or designChecked or locationsChecked)) and
+        (designChecked implies guidelinesPinned) and
+        (stage >= 2 implies (waterfallsChecked and bundleChecked and designChecked and locationsChecked))
+    }
+
+    action SnapshotFiles {
+        require stage == 0
+        stage := 1
+    }
+
+    // Independent checks can finish in either order on the same snapshot.
+    action AssessWaterfalls {
+        require stage == 1 and not waterfallsChecked
+        waterfallsChecked := true
+    }
+
+    action AssessBundle {
+        require stage == 1 and not bundleChecked
+        bundleChecked := true
+    }
+
+    action LoadGuidelines {
+        require stage == 1 and not guidelinesPinned
+        guidelinesPinned := true
+    }
+
+    action AssessDesign {
+        require stage == 1 and guidelinesPinned and not designChecked
+        designChecked := true
+    }
+
+    action CheckFindings {
+        require stage == 1 and waterfallsChecked and bundleChecked and designChecked
+        locationsChecked := true
+        stage := 2
+    }
+
+    action EditFiles {
+        require stage == 1 or stage == 2
+        waterfallsChecked := false
+        bundleChecked := false
+        guidelinesPinned := false
+        designChecked := false
+        locationsChecked := false
+        stage := 0
+    }
+
+    event ReviewDelivered kpi "react.review" { }
+
+    action ReportReview {
+        require stage == 2 and locationsChecked
+        stage := 3
+        emit ReviewDelivered { }
+    }
+
+    action InspectReview {
+        require stage != 3
+        return true
+    }
+
+    agent {
+        stages stage {
+            NeedSnapshot = 0
+            Assessing = 1
+            FindingsReady = 2
+            Reported = 3
+        }
+
+        instruction "Use one file snapshot for all three assessments. Route edits through edit_files and repeat the review before reporting."
+        prompt tool report_review stage NeedSnapshot "The files have changed or no review has started. Take a fresh snapshot and repeat all three checks."
+        prompt tool check_findings stage Assessing "Use inspect_review to identify missing checks. Complete them and correct any missing file:line references before retrying."
+
+        tool snapshot_files -> SnapshotFiles effect act description "Capture the current contents of the requested React files."
+        tool assess_waterfalls -> AssessWaterfalls effect act description "Look for independent requests delayed by earlier awaits."
+        tool assess_bundle -> AssessBundle effect act description "Look for broad imports and heavy components loaded before use."
+        tool load_guidelines -> LoadGuidelines effect act description "Read the bundled Web Interface Guidelines and verify the pinned SHA-256 offline."
+        tool assess_design -> AssessDesign effect act description "Check the same snapshot against all rules in the verified guidelines."
+        tool check_findings -> CheckFindings effect act description "Combine the assessments, repair missing locations from the snapshot and validate each file:line."
+        tool edit_files -> EditFiles effect act description "Edit the scoped files and discard the snapshot and all review results."
+        tool report_review -> ReportReview effect act description "Deliver the checked file:line findings once."
+        tool inspect_review -> InspectReview effect observe description "Show the selected files and outstanding review checks without changing them."
+
+        // Fixture interfaces, not general shell access. See the replay guide.
+        harness claude-code {
+            map Bash command ~ "skill-step vercel-react snapshot_files" -> snapshot_files
+            map Bash command ~ "skill-step vercel-react assess_waterfalls" -> assess_waterfalls
+            map Bash command ~ "skill-step vercel-react assess_bundle" -> assess_bundle
+            map Bash command ~ "skill-step vercel-react load_guidelines" -> load_guidelines
+            map Bash command ~ "skill-step vercel-react assess_design" -> assess_design
+            map Bash command ~ "skill-step vercel-react check_findings" -> check_findings
+            map Bash command ~ "skill-step vercel-react edit_files" -> edit_files
+            map Bash command ~ "skill-step vercel-react report_review" -> report_review
+            map Bash command ~ "skill-step vercel-react inspect_review" -> inspect_review
+        }
+
+        harness cursor {
+            map Shell command ~ "skill-step vercel-react snapshot_files" -> snapshot_files
+            map Shell command ~ "skill-step vercel-react assess_waterfalls" -> assess_waterfalls
+            map Shell command ~ "skill-step vercel-react assess_bundle" -> assess_bundle
+            map Shell command ~ "skill-step vercel-react load_guidelines" -> load_guidelines
+            map Shell command ~ "skill-step vercel-react assess_design" -> assess_design
+            map Shell command ~ "skill-step vercel-react check_findings" -> check_findings
+            map Shell command ~ "skill-step vercel-react edit_files" -> edit_files
+            map Shell command ~ "skill-step vercel-react report_review" -> report_review
+            map Shell command ~ "skill-step vercel-react inspect_review" -> inspect_review
+        }
+
+        harness codex {
+            map mcp__skill_demo__snapshot_files -> snapshot_files
+            map mcp__skill_demo__assess_waterfalls -> assess_waterfalls
+            map mcp__skill_demo__assess_bundle -> assess_bundle
+            map mcp__skill_demo__load_guidelines -> load_guidelines
+            map mcp__skill_demo__assess_design -> assess_design
+            map mcp__skill_demo__check_findings -> check_findings
+            map mcp__skill_demo__edit_files -> edit_files
+            map mcp__skill_demo__report_review -> report_review
+            map mcp__skill_demo__inspect_review -> inspect_review
+        }
+
+        harness gemini {
+            map run_shell_command command ~ "skill-step vercel-react snapshot_files" -> snapshot_files
+            map run_shell_command command ~ "skill-step vercel-react assess_waterfalls" -> assess_waterfalls
+            map run_shell_command command ~ "skill-step vercel-react assess_bundle" -> assess_bundle
+            map run_shell_command command ~ "skill-step vercel-react load_guidelines" -> load_guidelines
+            map run_shell_command command ~ "skill-step vercel-react assess_design" -> assess_design
+            map run_shell_command command ~ "skill-step vercel-react check_findings" -> check_findings
+            map run_shell_command command ~ "skill-step vercel-react edit_files" -> edit_files
+            map run_shell_command command ~ "skill-step vercel-react report_review" -> report_review
+            map run_shell_command command ~ "skill-step vercel-react inspect_review" -> inspect_review
+        }
+
+        harness copilot {
+            map bash command ~ "skill-step vercel-react snapshot_files" -> snapshot_files
+            map bash command ~ "skill-step vercel-react assess_waterfalls" -> assess_waterfalls
+            map bash command ~ "skill-step vercel-react assess_bundle" -> assess_bundle
+            map bash command ~ "skill-step vercel-react load_guidelines" -> load_guidelines
+            map bash command ~ "skill-step vercel-react assess_design" -> assess_design
+            map bash command ~ "skill-step vercel-react check_findings" -> check_findings
+            map bash command ~ "skill-step vercel-react edit_files" -> edit_files
+            map bash command ~ "skill-step vercel-react report_review" -> report_review
+            map bash command ~ "skill-step vercel-react inspect_review" -> inspect_review
+        }
+
+        harness goose {
+            map shell command ~ "skill-step vercel-react snapshot_files" -> snapshot_files
+            map shell command ~ "skill-step vercel-react assess_waterfalls" -> assess_waterfalls
+            map shell command ~ "skill-step vercel-react assess_bundle" -> assess_bundle
+            map shell command ~ "skill-step vercel-react load_guidelines" -> load_guidelines
+            map shell command ~ "skill-step vercel-react assess_design" -> assess_design
+            map shell command ~ "skill-step vercel-react check_findings" -> check_findings
+            map shell command ~ "skill-step vercel-react edit_files" -> edit_files
+            map shell command ~ "skill-step vercel-react report_review" -> report_review
+            map shell command ~ "skill-step vercel-react inspect_review" -> inspect_review
+        }
+
+        harness hermes {
+            map terminal command ~ "skill-step vercel-react snapshot_files" -> snapshot_files
+            map terminal command ~ "skill-step vercel-react assess_waterfalls" -> assess_waterfalls
+            map terminal command ~ "skill-step vercel-react assess_bundle" -> assess_bundle
+            map terminal command ~ "skill-step vercel-react load_guidelines" -> load_guidelines
+            map terminal command ~ "skill-step vercel-react assess_design" -> assess_design
+            map terminal command ~ "skill-step vercel-react check_findings" -> check_findings
+            map terminal command ~ "skill-step vercel-react edit_files" -> edit_files
+            map terminal command ~ "skill-step vercel-react report_review" -> report_review
+            map terminal command ~ "skill-step vercel-react inspect_review" -> inspect_review
+        }
+
+        harness pi {
+            map bash command ~ "skill-step vercel-react snapshot_files" -> snapshot_files
+            map bash command ~ "skill-step vercel-react assess_waterfalls" -> assess_waterfalls
+            map bash command ~ "skill-step vercel-react assess_bundle" -> assess_bundle
+            map bash command ~ "skill-step vercel-react load_guidelines" -> load_guidelines
+            map bash command ~ "skill-step vercel-react assess_design" -> assess_design
+            map bash command ~ "skill-step vercel-react check_findings" -> check_findings
+            map bash command ~ "skill-step vercel-react edit_files" -> edit_files
+            map bash command ~ "skill-step vercel-react report_review" -> report_review
+            map bash command ~ "skill-step vercel-react inspect_review" -> inspect_review
+        }
+
+        harness opencode {
+            map bash command ~ "skill-step vercel-react snapshot_files" -> snapshot_files
+            map bash command ~ "skill-step vercel-react assess_waterfalls" -> assess_waterfalls
+            map bash command ~ "skill-step vercel-react assess_bundle" -> assess_bundle
+            map bash command ~ "skill-step vercel-react load_guidelines" -> load_guidelines
+            map bash command ~ "skill-step vercel-react assess_design" -> assess_design
+            map bash command ~ "skill-step vercel-react check_findings" -> check_findings
+            map bash command ~ "skill-step vercel-react edit_files" -> edit_files
+            map bash command ~ "skill-step vercel-react report_review" -> report_review
+            map bash command ~ "skill-step vercel-react inspect_review" -> inspect_review
+        }
+
+        harness openclaw {
+            map exec command ~ "skill-step vercel-react snapshot_files" -> snapshot_files
+            map exec command ~ "skill-step vercel-react assess_waterfalls" -> assess_waterfalls
+            map exec command ~ "skill-step vercel-react assess_bundle" -> assess_bundle
+            map exec command ~ "skill-step vercel-react load_guidelines" -> load_guidelines
+            map exec command ~ "skill-step vercel-react assess_design" -> assess_design
+            map exec command ~ "skill-step vercel-react check_findings" -> check_findings
+            map exec command ~ "skill-step vercel-react edit_files" -> edit_files
+            map exec command ~ "skill-step vercel-react report_review" -> report_review
+            map exec command ~ "skill-step vercel-react inspect_review" -> inspect_review
+        }
+
+        harness cline {
+            map run_commands command ~ "skill-step vercel-react snapshot_files" -> snapshot_files
+            map run_commands command ~ "skill-step vercel-react assess_waterfalls" -> assess_waterfalls
+            map run_commands command ~ "skill-step vercel-react assess_bundle" -> assess_bundle
+            map run_commands command ~ "skill-step vercel-react load_guidelines" -> load_guidelines
+            map run_commands command ~ "skill-step vercel-react assess_design" -> assess_design
+            map run_commands command ~ "skill-step vercel-react check_findings" -> check_findings
+            map run_commands command ~ "skill-step vercel-react edit_files" -> edit_files
+            map run_commands command ~ "skill-step vercel-react report_review" -> report_review
+            map run_commands command ~ "skill-step vercel-react inspect_review" -> inspect_review
+        }
+
+        harness kiro {
+            map execute_bash|shell command ~ "skill-step vercel-react snapshot_files" -> snapshot_files
+            map execute_bash|shell command ~ "skill-step vercel-react assess_waterfalls" -> assess_waterfalls
+            map execute_bash|shell command ~ "skill-step vercel-react assess_bundle" -> assess_bundle
+            map execute_bash|shell command ~ "skill-step vercel-react load_guidelines" -> load_guidelines
+            map execute_bash|shell command ~ "skill-step vercel-react assess_design" -> assess_design
+            map execute_bash|shell command ~ "skill-step vercel-react check_findings" -> check_findings
+            map execute_bash|shell command ~ "skill-step vercel-react edit_files" -> edit_files
+            map execute_bash|shell command ~ "skill-step vercel-react report_review" -> report_review
+            map execute_bash|shell command ~ "skill-step vercel-react inspect_review" -> inspect_review
+        }
+
+        harness windsurf {
+            map mcp__skill_demo__snapshot_files -> snapshot_files
+            map mcp__skill_demo__assess_waterfalls -> assess_waterfalls
+            map mcp__skill_demo__assess_bundle -> assess_bundle
+            map mcp__skill_demo__load_guidelines -> load_guidelines
+            map mcp__skill_demo__assess_design -> assess_design
+            map mcp__skill_demo__check_findings -> check_findings
+            map mcp__skill_demo__edit_files -> edit_files
+            map mcp__skill_demo__report_review -> report_review
+            map mcp__skill_demo__inspect_review -> inspect_review
+        }
+    }
+
+    // InspectReview is read-only and covered by stuttering.
+    next: SnapshotFiles | AssessWaterfalls | AssessBundle | LoadGuidelines | AssessDesign | CheckFindings | EditFiles | ReportReview
+
+    verify Always(CurrentReviewEvidence) { depth 10 }
+}
