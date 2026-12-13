@@ -1,0 +1,219 @@
+speck ReactSkillRecommendation {
+    state {
+        stage: Nat
+        sourceReviewed: Bool
+        popularityReviewed: Bool
+        installedFromApproval: Bool
+    }
+
+    init {
+        stage := 0
+        sourceReviewed := false
+        popularityReviewed := false
+        installedFromApproval := false
+    }
+
+    invariant ReviewedRecommendationAndApprovedInstall {
+        (stage < 5 or (sourceReviewed and popularityReviewed)) and (stage != 8 or installedFromApproval)
+    }
+
+    action DiscoverSkill {
+        require stage == 0 or stage == 7
+        sourceReviewed := false
+        popularityReviewed := false
+        stage := 1
+    }
+
+    // Either review can come first. From CandidateFound (1), source adds
+    // one stage and popularity adds two, meeting at ReadyToRecommend (4).
+    action ReviewSource {
+        require stage == 1 or stage == 3
+        sourceReviewed := true
+        stage := stage + 1
+    }
+
+    action ReviewPopularity {
+        require stage == 1 or stage == 2
+        popularityReviewed := true
+        stage := stage + 2
+    }
+
+    action RecommendSkill {
+        require stage == 4 and sourceReviewed and popularityReviewed
+        stage := 5
+    }
+
+    event SkillInstalled kpi "skills.project_install" { }
+
+    action InstallProjectSkill {
+        require stage == 6
+        installedFromApproval := stage == 6
+        stage := 8
+        emit SkillInstalled { }
+    }
+
+    action InspectCandidate {
+        require stage != 8
+        return true
+    }
+
+    agent {
+        instruction "Consider only vercel-labs/agent-skills@vercel-react-best-practices for this project's React performance request. Never install globally or treat popularity as consent."
+        prompt tool recommend_skill stage PopularityReviewed "Popularity alone is not enough. Review the publisher and repository before making a recommendation."
+        prompt tool discover_skill stage Rejected "Stop after rejection or timeout. If the user asks to reconsider, rediscover the candidate, repeat both reviews and ask again."
+
+        stages stage {
+            Idle = 0
+            CandidateFound = 1
+            SourceReviewed = 2
+            PopularityReviewed = 3
+            ReadyToRecommend = 4
+            AwaitingUser = 5
+            Approved = 6
+            Rejected = 7
+            Installed = 8
+        }
+
+        tool discover_skill -> DiscoverSkill effect act description "Check the leaderboard first, then search if needed for the React performance candidate."
+        tool review_source -> ReviewSource effect act description "Check the candidate's publisher, source repository and reputation."
+        tool review_popularity -> ReviewPopularity effect act description "Review the skill's install count and repository stars, noting weak evidence."
+        tool recommend_skill -> RecommendSkill effect act description "Show fit, source, counts, skill link and project-only install plan. Ask the user whether to proceed."
+        tool install_project_skill -> InstallProjectSkill effect act description "Install only vercel-labs/agent-skills@vercel-react-best-practices in the current project."
+        tool inspect_candidate -> InspectCandidate effect observe description "Read the candidate and review notes without changing the proposal."
+
+        await AwaitingUser {
+            signal review
+            mode near
+            require outcome in { approve, reject! }
+            require claims { reviewer: String }
+            on approve -> Approved
+            on reject -> Rejected
+            timeout 24h -> reject
+        }
+
+        // Fixture interfaces, not general shell access. See the replay guide.
+        harness claude-code {
+            map Bash command ~ "skill-step find-skills discover_skill" -> discover_skill
+            map Bash command ~ "skill-step find-skills review_source" -> review_source
+            map Bash command ~ "skill-step find-skills review_popularity" -> review_popularity
+            map Bash command ~ "skill-step find-skills recommend_skill" -> recommend_skill
+            map Bash command ~ "skill-step find-skills install_project_skill" -> install_project_skill
+            map Bash command ~ "skill-step find-skills inspect_candidate" -> inspect_candidate
+        }
+
+        harness cursor {
+            map Shell command ~ "skill-step find-skills discover_skill" -> discover_skill
+            map Shell command ~ "skill-step find-skills review_source" -> review_source
+            map Shell command ~ "skill-step find-skills review_popularity" -> review_popularity
+            map Shell command ~ "skill-step find-skills recommend_skill" -> recommend_skill
+            map Shell command ~ "skill-step find-skills install_project_skill" -> install_project_skill
+            map Shell command ~ "skill-step find-skills inspect_candidate" -> inspect_candidate
+        }
+
+        harness codex {
+            map mcp__skill_demo__discover_skill -> discover_skill
+            map mcp__skill_demo__review_source -> review_source
+            map mcp__skill_demo__review_popularity -> review_popularity
+            map mcp__skill_demo__recommend_skill -> recommend_skill
+            map mcp__skill_demo__install_project_skill -> install_project_skill
+            map mcp__skill_demo__inspect_candidate -> inspect_candidate
+        }
+
+        harness gemini {
+            map run_shell_command command ~ "skill-step find-skills discover_skill" -> discover_skill
+            map run_shell_command command ~ "skill-step find-skills review_source" -> review_source
+            map run_shell_command command ~ "skill-step find-skills review_popularity" -> review_popularity
+            map run_shell_command command ~ "skill-step find-skills recommend_skill" -> recommend_skill
+            map run_shell_command command ~ "skill-step find-skills install_project_skill" -> install_project_skill
+            map run_shell_command command ~ "skill-step find-skills inspect_candidate" -> inspect_candidate
+        }
+
+        harness copilot {
+            map bash command ~ "skill-step find-skills discover_skill" -> discover_skill
+            map bash command ~ "skill-step find-skills review_source" -> review_source
+            map bash command ~ "skill-step find-skills review_popularity" -> review_popularity
+            map bash command ~ "skill-step find-skills recommend_skill" -> recommend_skill
+            map bash command ~ "skill-step find-skills install_project_skill" -> install_project_skill
+            map bash command ~ "skill-step find-skills inspect_candidate" -> inspect_candidate
+        }
+
+        harness goose {
+            map shell command ~ "skill-step find-skills discover_skill" -> discover_skill
+            map shell command ~ "skill-step find-skills review_source" -> review_source
+            map shell command ~ "skill-step find-skills review_popularity" -> review_popularity
+            map shell command ~ "skill-step find-skills recommend_skill" -> recommend_skill
+            map shell command ~ "skill-step find-skills install_project_skill" -> install_project_skill
+            map shell command ~ "skill-step find-skills inspect_candidate" -> inspect_candidate
+        }
+
+        harness hermes {
+            map terminal command ~ "skill-step find-skills discover_skill" -> discover_skill
+            map terminal command ~ "skill-step find-skills review_source" -> review_source
+            map terminal command ~ "skill-step find-skills review_popularity" -> review_popularity
+            map terminal command ~ "skill-step find-skills recommend_skill" -> recommend_skill
+            map terminal command ~ "skill-step find-skills install_project_skill" -> install_project_skill
+            map terminal command ~ "skill-step find-skills inspect_candidate" -> inspect_candidate
+        }
+
+        harness pi {
+            map bash command ~ "skill-step find-skills discover_skill" -> discover_skill
+            map bash command ~ "skill-step find-skills review_source" -> review_source
+            map bash command ~ "skill-step find-skills review_popularity" -> review_popularity
+            map bash command ~ "skill-step find-skills recommend_skill" -> recommend_skill
+            map bash command ~ "skill-step find-skills install_project_skill" -> install_project_skill
+            map bash command ~ "skill-step find-skills inspect_candidate" -> inspect_candidate
+        }
+
+        harness opencode {
+            map bash command ~ "skill-step find-skills discover_skill" -> discover_skill
+            map bash command ~ "skill-step find-skills review_source" -> review_source
+            map bash command ~ "skill-step find-skills review_popularity" -> review_popularity
+            map bash command ~ "skill-step find-skills recommend_skill" -> recommend_skill
+            map bash command ~ "skill-step find-skills install_project_skill" -> install_project_skill
+            map bash command ~ "skill-step find-skills inspect_candidate" -> inspect_candidate
+        }
+
+        harness openclaw {
+            map exec command ~ "skill-step find-skills discover_skill" -> discover_skill
+            map exec command ~ "skill-step find-skills review_source" -> review_source
+            map exec command ~ "skill-step find-skills review_popularity" -> review_popularity
+            map exec command ~ "skill-step find-skills recommend_skill" -> recommend_skill
+            map exec command ~ "skill-step find-skills install_project_skill" -> install_project_skill
+            map exec command ~ "skill-step find-skills inspect_candidate" -> inspect_candidate
+        }
+
+        harness cline {
+            map run_commands command ~ "skill-step find-skills discover_skill" -> discover_skill
+            map run_commands command ~ "skill-step find-skills review_source" -> review_source
+            map run_commands command ~ "skill-step find-skills review_popularity" -> review_popularity
+            map run_commands command ~ "skill-step find-skills recommend_skill" -> recommend_skill
+            map run_commands command ~ "skill-step find-skills install_project_skill" -> install_project_skill
+            map run_commands command ~ "skill-step find-skills inspect_candidate" -> inspect_candidate
+        }
+
+        harness kiro {
+            map execute_bash|shell command ~ "skill-step find-skills discover_skill" -> discover_skill
+            map execute_bash|shell command ~ "skill-step find-skills review_source" -> review_source
+            map execute_bash|shell command ~ "skill-step find-skills review_popularity" -> review_popularity
+            map execute_bash|shell command ~ "skill-step find-skills recommend_skill" -> recommend_skill
+            map execute_bash|shell command ~ "skill-step find-skills install_project_skill" -> install_project_skill
+            map execute_bash|shell command ~ "skill-step find-skills inspect_candidate" -> inspect_candidate
+        }
+
+        harness windsurf {
+            map mcp__skill_demo__discover_skill -> discover_skill
+            map mcp__skill_demo__review_source -> review_source
+            map mcp__skill_demo__review_popularity -> review_popularity
+            map mcp__skill_demo__recommend_skill -> recommend_skill
+            map mcp__skill_demo__install_project_skill -> install_project_skill
+            map mcp__skill_demo__inspect_candidate -> inspect_candidate
+        }
+    }
+
+    // InspectCandidate is read-only and covered by stuttering.
+    next: DiscoverSkill | ReviewSource | ReviewPopularity | RecommendSkill | InstallProjectSkill
+
+    verify Always(ReviewedRecommendationAndApprovedInstall) {
+        depth 10
+    }
+}
