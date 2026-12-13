@@ -74,6 +74,13 @@ A signed drop must carry:
 }
 ```
 
+A claim written `name: Type nonblank` is rejected unless the value is a
+string and `trim()` is not empty. A missing value, `""`, `"   "`, or a
+non-string (for example a number from a plug-in) is `missing claim: name`.
+The stage does not move. Specs that omit `nonblank` still use the older
+check: only `undefined`, `null`, and `""` are missing. Their generated
+`signal.mjs` is unchanged.
+
 The verifier refuses a drop whose `run` is for another state file, whose
 `expires` is not a valid time, or whose `expires` instant is at or before
 now (`now >= expires`), or whose `nonce` was already used in this state

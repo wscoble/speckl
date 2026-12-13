@@ -94,7 +94,8 @@ function emitAgentForSpeck(
   fs.writeFileSync(path.join(agentDir, 'tools.json'), JSON.stringify(buildToolsJson(speck, agent, actions, domains, options.sourcePath), null, 2) + '\n');
   fs.writeFileSync(path.join(agentDir, 'AGENTS.md'), buildAgentsMd(speck, agent, config, specHash, options.sourcePath));
   fs.writeFileSync(path.join(agentDir, 'hook.mjs'), emitHookMjs(speck.name));
-  fs.writeFileSync(path.join(agentDir, 'signal.mjs'), emitSignalMjs(speck.name));
+  const nonblankClaims = agent.awaits.some(a => a.claims.some(c => c.nonblank));
+  fs.writeFileSync(path.join(agentDir, 'signal.mjs'), emitSignalMjs(speck.name, nonblankClaims ? { nonblankClaims: true } : undefined));
   fs.writeFileSync(path.join(agentDir, 'state-integrity.mjs'), emitStateIntegrityMjs());
   fs.copyFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'mcp-tools.mjs'), path.join(agentDir, 'mcp-tools.mjs'));
   fs.writeFileSync(path.join(agentDir, 'verifiers', 'cli.mjs'), emitCliVerifier());
@@ -170,7 +171,7 @@ export interface AgentRuntimeConfig {
     outcomes: string[];
     /** `!`-marked reject outcomes; the only legal timeout targets. */
     rejects: string[];
-    claims: { name: string; typeName: string }[];
+    claims: { name: string; typeName: string; nonblank?: boolean }[];
     on: { outcome: string; target: string; targetValue: number; action: string }[];
     timeout?: { durationMs: number; durationText: string; outcome: string };
     /** Outcomes that require a call digest. Empty = stage-level sign-off. */
@@ -463,7 +464,7 @@ function buildAgentsMd(
       lines.push(`- Mode: **${a.mode}** (${a.mode === 'near' ? 'HNTL — observe tools allowed while waiting' : 'HITL — no tools while waiting'})`);
       lines.push(`- Outcomes: ${a.outcomes.map(o => `\`${o}\`${(a.rejects ?? []).includes(o) ? ' (reject)' : ''}`).join(', ')}`);
       if (a.claims.length) {
-        lines.push(`- Required claims: ${a.claims.map(c => `\`${c.name}: ${c.typeName}\``).join(', ')}`);
+        lines.push(`- Required claims: ${a.claims.map(c => `\`${c.name}: ${c.typeName}${c.nonblank ? ' nonblank' : ''}\``).join(', ')}`);
       }
       for (const o of a.on) {
         lines.push(`- On \`${o.outcome}\` → \`${o.target}\``);
