@@ -102,7 +102,7 @@ describe('line walker copy', () => {
       { name: 'reviewer', typeName: 'String' },
     ]);
 
-    const braced = 'speck A {\n    event E kpi "a}b" { }\n}\nspeck B {\n    event F kpi "a{b" { }\n}\nspeck C {\n    event G kpi "x" { } // {\n}\n';
+    const braced = 'speck A {\n    event E kpi "a}b" { }\n}\nspeck B {\n    event F kpi "a{b" { }\n}\nspeck C {\n    event G kpi "x" { } // } {\n}\n';
     const bracedFile = join(mkdtempSync(join(tmpdir(), 'speckl-kpi-brace-')), 'brace.speckdl');
     writeFileSync(bracedFile, braced);
     const bracedCopy = copy(braced, bracedFile);
