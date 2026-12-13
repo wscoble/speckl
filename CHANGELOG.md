@@ -408,6 +408,9 @@ alias.
 
 ### Fixed
 
+- **Line walker `event` kpi tag.** The test-only line walker now parses `event Name kpi "<tag>" { }` and `event Name external kpi "<tag>" { }` the same way the live parser does, including a one-line event. A `}` inside the kpi string is not the closer. An empty kpi string, a kpi that is not a string, and `kpi` after the brace are still errors. `compiler/src/__tests__/line-walker-copy.test.ts` covers `parses an event kpi tag the same way as the live parser`.
+- **Consent claims and timeout.** `signal.mjs` refuses a required claim that is missing, blank, or not a string. A declared type other than `String` is refused. A timeout applies a `!`-marked reject only when `can()` allows that synthetic action. The stage does not move on those refusals. `compiler/src/__tests__/skill-consent-fail-closed.test.ts` covers the find-skills policy. `docs/agent-signals.md` says the same thing.
+
 - **Z3 backends mis-lowered string-heavy spec forms** (greybeard-specks
   GRE-988). Four compiler bugs surfaced as Z3-ERRORs on string-heavy specs:
   - List literals (`["a","b"]`) parsed to an `Array(...)` call node the IR

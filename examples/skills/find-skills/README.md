@@ -37,6 +37,14 @@ each check honestly, show the evidence and limit writes to that project.
 The policy cannot verify the evidence or installed contents. Approval covers
 the stage, not a package digest; the demo does not authenticate a real user.
 
+A `review` signal does not approve when the reviewer claim is missing, blank,
+or not a string. The stage stays `AwaitingUser`. An outcome outside
+`approve` and `reject` does not approve. A failed review post does not advance
+the stage. `install_project_skill` also requires both review flags, so a stage
+value of Approved with either flag false is still denied. The dev CLI verifier
+is not a signed approval. `compiler/src/__tests__/skill-consent-fail-closed.test.ts`
+covers those refusals.
+
 ## What the hook refuses
 
 `recommend_skill` returns this guard failure in the [replay](trace.json):

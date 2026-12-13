@@ -77,10 +77,17 @@ A signed drop must carry:
 The verifier refuses a drop whose `run` is for another state file, whose
 `expires` is not a valid time, or whose `expires` instant is at or before
 now (`now >= expires`), or whose `nonce` was already used in this state
-file (8–200 chars). `signal` is never defaulted. Every applied `evidence`
+file (8-200 chars). `signal` is never defaulted. Every applied `evidence`
 id is also single-use. An approval therefore can't be replayed or carried
 over to a new run. Those checks run when the drop is applied. They are not
 run again when a call authorized by that drop later executes.
+
+A required claim is not present when it is missing, null, an empty string,
+or only spaces. A claim declared as `String` must be a string. Any other
+declared type is refused: this checker does not treat an unknown type as an
+allow. The refusal is `missing claim: <name>` and the stage does not move.
+A timeout still applies only a `!`-marked reject, and only when `can()`
+allows that synthetic action.
 
 ## Call-bound sign-off
 

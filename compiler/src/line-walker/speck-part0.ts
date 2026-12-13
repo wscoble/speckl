@@ -106,6 +106,8 @@ export interface EventNode {
   fields: { name: string; type: TypeExpr }[];
   /** `event Name external`. Absent means the event is internal. */
   external?: boolean;
+  /** `kpi "<name>"`. Absent when the event is not tagged. */
+  kpi?: string;
 }
 
 // oneof: discriminated-union variant for proto wire-format compatibility.

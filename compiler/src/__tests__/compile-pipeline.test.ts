@@ -139,7 +139,12 @@ describe('in-process pipeline matches the CLI', () => {
 // tef/TEF.ir.smt2, and the change is one skip comment that now names one
 // fewer undeclared identifier ("empty" is known); no verdict changed
 // (checked against z3 4.16.0 and 5.1.0).
-const OUTPUT_SHA256 = '477e1db5d6790dd8c395becc2b577f9a1f4e0dd15ff553e0181a53e5449968bf';
+// Moved again when signal.mjs stopped treating a blank or non-string
+// required claim as present, and started checking can() before a timeout
+// transition. The old bytes accepted a spaces-only String claim and a
+// numeric claim, and applied a timeout without can(). signal.mjs is the
+// artifact that changed. The allow list is unchanged.
+const OUTPUT_SHA256 = '19caf0e562acf3e386211b3ba3764fd32972f0538eac757969f47dfeefcb2168';
 
 
 describe('example output baseline', () => {

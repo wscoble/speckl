@@ -522,9 +522,11 @@ async function cmdApply(args) {
     if (vs.signal !== waiting.signal) fail('wrong signal: expected ' + waiting.signal + ' got ' + vs.signal, 2);
     if (!waiting.outcomes.includes(vs.outcome)) fail('disallowed outcome: ' + vs.outcome, 2);
     for (const c of waiting.claims) {
-      if (vs.claims[c.name] === undefined || vs.claims[c.name] === null || vs.claims[c.name] === '') {
-        fail('missing claim: ' + c.name, 2);
-      }
+      // A missing, blank, or non-string claim is not consent. A type this
+      // checker does not know is not an allow.
+      const value = vs.claims[c.name];
+      const present = typeof value === 'string' && value.trim() !== '';
+      if (c.typeName !== 'String' || !present) fail('missing claim: ' + c.name, 2);
     }
     const on = waiting.on.find(o => o.outcome === vs.outcome);
     if (!on) fail('no on-transition for outcome ' + vs.outcome, 2);
@@ -592,6 +594,8 @@ async function cmdTimeout(args) {
     if (!on) fail('no on-transition for timeout outcome ' + outcome, 2);
     const evidence = 'timeout:' + waiting.signal + ':' + state.awaitingSince;
     if ((state.appliedEvidence || []).includes(evidence)) fail('replay', 2);
+    const can = machine.can(on.action, {});
+    if (can !== true) fail('synthetic transition refused: ' + can, 2);
 
     machine[on.action]();
     append(state, { kind: 'timeout', signal: waiting.signal, outcome, evidence });

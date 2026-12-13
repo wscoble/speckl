@@ -3,18 +3,18 @@ speck ReactSkillRecommendation {
         stage: Nat
         sourceReviewed: Bool
         popularityReviewed: Bool
-        installedFromApproval: Bool
     }
 
     init {
         stage := 0
         sourceReviewed := false
         popularityReviewed := false
-        installedFromApproval := false
     }
 
-    invariant ReviewedRecommendationAndApprovedInstall {
-        (stage < 5 or (sourceReviewed and popularityReviewed)) and (stage != 8 or installedFromApproval)
+    // Stage 5 and later, including an install, still needs both reviews.
+    // The install action does not set these flags.
+    invariant ReviewsBeforeRecommendAndInstall {
+        stage < 5 or (sourceReviewed and popularityReviewed)
     }
 
     action DiscoverSkill {
@@ -46,8 +46,7 @@ speck ReactSkillRecommendation {
     event SkillInstalled kpi "skills.project_install" { }
 
     action InstallProjectSkill {
-        require stage == 6
-        installedFromApproval := stage == 6
+        require stage == 6 and sourceReviewed and popularityReviewed
         stage := 8
         emit SkillInstalled { }
     }
@@ -213,7 +212,7 @@ speck ReactSkillRecommendation {
     // InspectCandidate is read-only and covered by stuttering.
     next: DiscoverSkill | ReviewSource | ReviewPopularity | RecommendSkill | InstallProjectSkill
 
-    verify Always(ReviewedRecommendationAndApprovedInstall) {
+    verify Always(ReviewsBeforeRecommendAndInstall) {
         depth 10
     }
 }
