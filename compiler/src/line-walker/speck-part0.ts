@@ -106,6 +106,8 @@ export interface EventNode {
   fields: { name: string; type: TypeExpr }[];
   /** `event Name external`. Absent means the event is internal. */
   external?: boolean;
+  /** `kpi "<name>"`. Absent when the event is not tagged. */
+  kpi?: string;
 }
 
 // oneof: discriminated-union variant for proto wire-format compatibility.
@@ -386,8 +388,9 @@ export interface AgentAwaitSpec {
   /** Outcomes marked reject with a trailing `!` in `require outcome in {...}`
    *  (e.g. `reject!`). Only these may be timeout targets. */
   rejects: string[];
-  /** Claims the verifier must attest (name → type name). */
-  claims: { name: string; typeName: string }[];
+  /** Claims the verifier must attest (name → type name).
+   *  `nonblank` is set only when the spec writes `name: Type nonblank`. */
+  claims: { name: string; typeName: string; nonblank?: boolean }[];
   /** outcome → target stage label. */
   on: { outcome: string; target: string }[];
   /** Optional timeout; may only resolve to a `!`-marked reject outcome. */
