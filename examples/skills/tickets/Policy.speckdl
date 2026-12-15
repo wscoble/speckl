@@ -1,0 +1,228 @@
+speck ReviewedTicketPair {
+    state {
+        stage: Nat
+        blockerFromApproval: Bool
+    }
+
+    init {
+        stage := 0
+        blockerFromApproval := false
+    }
+
+    invariant ApprovedBlockerFirst {
+        (stage == 7 or stage == 8) implies blockerFromApproval
+    }
+
+    action DraftSpec {
+        require stage == 0
+        stage := 1
+    }
+
+    action PublishSpec {
+        require stage == 1
+        stage := 2
+    }
+
+    action DraftSlices {
+        require stage == 2 or stage == 5
+        stage := 3
+    }
+
+    action RequestSliceReview {
+        require stage == 3
+        stage := 4
+    }
+
+    action InspectSlices {
+        require stage >= 3 and stage <= 6
+        return true
+    }
+
+    action PublishBlocker {
+        require stage == 6
+        blockerFromApproval := stage == 6
+        stage := 7
+    }
+
+    event TicketPairPublished kpi "tickets.linked_pair" { }
+
+    action PublishDependent {
+        require stage == 7 and blockerFromApproval
+        stage := 8
+        emit TicketPairPublished { }
+    }
+
+    agent {
+        stages stage {
+            ContextReady = 0
+            SpecDrafted = 1
+            SpecPublished = 2
+            SlicesDrafted = 3
+            AwaitingSliceReview = 4
+            Rejected = 5
+            Approved = 6
+            BlockerPublished = 7
+            TicketsPublished = 8
+        }
+
+        instruction "Leave the published parent unchanged and open. Publish only the approved pair, with the blocker first."
+        prompt tool publish_dependent stage Approved "Check whether Save a filter was created before retrying publication. Record its ID before linking Share a saved filter."
+        prompt tool draft_slices stage Rejected "After timeout ask for feedback. Revise scope and seek fresh review. If the dependency changes, stop and start a new plan."
+
+        tool draft_spec -> DraftSpec effect act description "Summarize the saved filter behavior and agreed tests from the project context."
+        tool publish_spec -> PublishSpec effect act description "Create the parent spec once and retain its reference."
+        tool draft_slices -> DraftSlices effect act description "Draft or revise two testable slices: save a filter, then share a saved filter."
+        tool request_slice_review -> RequestSliceReview effect act description "Present both outcomes and the blocking edge for review of scope and order."
+        tool inspect_slices -> InspectSlices effect observe description "Read the proposed tickets and their dependency without editing them."
+        tool publish_blocker -> PublishBlocker effect act description "Create the save-filter ticket and retain its tracker ID."
+        tool publish_dependent -> PublishDependent effect act description "Create the share-filter ticket blocked by the saved tracker ID."
+
+        await AwaitingSliceReview {
+            signal review
+            mode near
+            require outcome in { approve, reject! }
+            require claims { reviewer: String }
+            on approve -> Approved
+            on reject -> Rejected
+            timeout 24h -> reject
+        }
+
+        // Fixture interfaces, not general shell access. See the replay guide.
+        harness claude-code {
+            map Bash command ~ "skill-step tickets draft_spec" -> draft_spec
+            map Bash command ~ "skill-step tickets publish_spec" -> publish_spec
+            map Bash command ~ "skill-step tickets draft_slices" -> draft_slices
+            map Bash command ~ "skill-step tickets request_slice_review" -> request_slice_review
+            map Bash command ~ "skill-step tickets inspect_slices" -> inspect_slices
+            map Bash command ~ "skill-step tickets publish_blocker" -> publish_blocker
+            map Bash command ~ "skill-step tickets publish_dependent" -> publish_dependent
+        }
+
+        harness cursor {
+            map Shell command ~ "skill-step tickets draft_spec" -> draft_spec
+            map Shell command ~ "skill-step tickets publish_spec" -> publish_spec
+            map Shell command ~ "skill-step tickets draft_slices" -> draft_slices
+            map Shell command ~ "skill-step tickets request_slice_review" -> request_slice_review
+            map Shell command ~ "skill-step tickets inspect_slices" -> inspect_slices
+            map Shell command ~ "skill-step tickets publish_blocker" -> publish_blocker
+            map Shell command ~ "skill-step tickets publish_dependent" -> publish_dependent
+        }
+
+        harness codex {
+            map mcp__skill_demo__draft_spec -> draft_spec
+            map mcp__skill_demo__publish_spec -> publish_spec
+            map mcp__skill_demo__draft_slices -> draft_slices
+            map mcp__skill_demo__request_slice_review -> request_slice_review
+            map mcp__skill_demo__inspect_slices -> inspect_slices
+            map mcp__skill_demo__publish_blocker -> publish_blocker
+            map mcp__skill_demo__publish_dependent -> publish_dependent
+        }
+
+        harness gemini {
+            map run_shell_command command ~ "skill-step tickets draft_spec" -> draft_spec
+            map run_shell_command command ~ "skill-step tickets publish_spec" -> publish_spec
+            map run_shell_command command ~ "skill-step tickets draft_slices" -> draft_slices
+            map run_shell_command command ~ "skill-step tickets request_slice_review" -> request_slice_review
+            map run_shell_command command ~ "skill-step tickets inspect_slices" -> inspect_slices
+            map run_shell_command command ~ "skill-step tickets publish_blocker" -> publish_blocker
+            map run_shell_command command ~ "skill-step tickets publish_dependent" -> publish_dependent
+        }
+
+        harness copilot {
+            map bash command ~ "skill-step tickets draft_spec" -> draft_spec
+            map bash command ~ "skill-step tickets publish_spec" -> publish_spec
+            map bash command ~ "skill-step tickets draft_slices" -> draft_slices
+            map bash command ~ "skill-step tickets request_slice_review" -> request_slice_review
+            map bash command ~ "skill-step tickets inspect_slices" -> inspect_slices
+            map bash command ~ "skill-step tickets publish_blocker" -> publish_blocker
+            map bash command ~ "skill-step tickets publish_dependent" -> publish_dependent
+        }
+
+        harness goose {
+            map shell command ~ "skill-step tickets draft_spec" -> draft_spec
+            map shell command ~ "skill-step tickets publish_spec" -> publish_spec
+            map shell command ~ "skill-step tickets draft_slices" -> draft_slices
+            map shell command ~ "skill-step tickets request_slice_review" -> request_slice_review
+            map shell command ~ "skill-step tickets inspect_slices" -> inspect_slices
+            map shell command ~ "skill-step tickets publish_blocker" -> publish_blocker
+            map shell command ~ "skill-step tickets publish_dependent" -> publish_dependent
+        }
+
+        harness hermes {
+            map terminal command ~ "skill-step tickets draft_spec" -> draft_spec
+            map terminal command ~ "skill-step tickets publish_spec" -> publish_spec
+            map terminal command ~ "skill-step tickets draft_slices" -> draft_slices
+            map terminal command ~ "skill-step tickets request_slice_review" -> request_slice_review
+            map terminal command ~ "skill-step tickets inspect_slices" -> inspect_slices
+            map terminal command ~ "skill-step tickets publish_blocker" -> publish_blocker
+            map terminal command ~ "skill-step tickets publish_dependent" -> publish_dependent
+        }
+
+        harness pi {
+            map bash command ~ "skill-step tickets draft_spec" -> draft_spec
+            map bash command ~ "skill-step tickets publish_spec" -> publish_spec
+            map bash command ~ "skill-step tickets draft_slices" -> draft_slices
+            map bash command ~ "skill-step tickets request_slice_review" -> request_slice_review
+            map bash command ~ "skill-step tickets inspect_slices" -> inspect_slices
+            map bash command ~ "skill-step tickets publish_blocker" -> publish_blocker
+            map bash command ~ "skill-step tickets publish_dependent" -> publish_dependent
+        }
+
+        harness opencode {
+            map bash command ~ "skill-step tickets draft_spec" -> draft_spec
+            map bash command ~ "skill-step tickets publish_spec" -> publish_spec
+            map bash command ~ "skill-step tickets draft_slices" -> draft_slices
+            map bash command ~ "skill-step tickets request_slice_review" -> request_slice_review
+            map bash command ~ "skill-step tickets inspect_slices" -> inspect_slices
+            map bash command ~ "skill-step tickets publish_blocker" -> publish_blocker
+            map bash command ~ "skill-step tickets publish_dependent" -> publish_dependent
+        }
+
+        harness openclaw {
+            map exec command ~ "skill-step tickets draft_spec" -> draft_spec
+            map exec command ~ "skill-step tickets publish_spec" -> publish_spec
+            map exec command ~ "skill-step tickets draft_slices" -> draft_slices
+            map exec command ~ "skill-step tickets request_slice_review" -> request_slice_review
+            map exec command ~ "skill-step tickets inspect_slices" -> inspect_slices
+            map exec command ~ "skill-step tickets publish_blocker" -> publish_blocker
+            map exec command ~ "skill-step tickets publish_dependent" -> publish_dependent
+        }
+
+        harness cline {
+            map run_commands command ~ "skill-step tickets draft_spec" -> draft_spec
+            map run_commands command ~ "skill-step tickets publish_spec" -> publish_spec
+            map run_commands command ~ "skill-step tickets draft_slices" -> draft_slices
+            map run_commands command ~ "skill-step tickets request_slice_review" -> request_slice_review
+            map run_commands command ~ "skill-step tickets inspect_slices" -> inspect_slices
+            map run_commands command ~ "skill-step tickets publish_blocker" -> publish_blocker
+            map run_commands command ~ "skill-step tickets publish_dependent" -> publish_dependent
+        }
+
+        harness kiro {
+            map execute_bash|shell command ~ "skill-step tickets draft_spec" -> draft_spec
+            map execute_bash|shell command ~ "skill-step tickets publish_spec" -> publish_spec
+            map execute_bash|shell command ~ "skill-step tickets draft_slices" -> draft_slices
+            map execute_bash|shell command ~ "skill-step tickets request_slice_review" -> request_slice_review
+            map execute_bash|shell command ~ "skill-step tickets inspect_slices" -> inspect_slices
+            map execute_bash|shell command ~ "skill-step tickets publish_blocker" -> publish_blocker
+            map execute_bash|shell command ~ "skill-step tickets publish_dependent" -> publish_dependent
+        }
+
+        harness windsurf {
+            map mcp__skill_demo__draft_spec -> draft_spec
+            map mcp__skill_demo__publish_spec -> publish_spec
+            map mcp__skill_demo__draft_slices -> draft_slices
+            map mcp__skill_demo__request_slice_review -> request_slice_review
+            map mcp__skill_demo__inspect_slices -> inspect_slices
+            map mcp__skill_demo__publish_blocker -> publish_blocker
+            map mcp__skill_demo__publish_dependent -> publish_dependent
+        }
+    }
+
+    // InspectSlices is read-only, covered by the implicit stuttering step.
+    next: DraftSpec | PublishSpec | DraftSlices | RequestSliceReview | PublishBlocker | PublishDependent
+
+    verify Always(ApprovedBlockerFirst) {
+        depth 10
+    }
+}
