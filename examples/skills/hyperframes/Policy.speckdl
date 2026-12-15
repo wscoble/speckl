@@ -1,0 +1,231 @@
+speck HyperFramesRenderGate {
+    state {
+        stage: Nat
+        framesSampled: Bool
+        snapshotsReviewed: Bool
+    }
+
+    init {
+        stage := 0
+        framesSampled := false
+        snapshotsReviewed := false
+    }
+
+    invariant CurrentFrameEvidence {
+        (framesSampled == (stage >= 2)) and (snapshotsReviewed == (stage >= 3))
+    }
+
+    action InspectTimeline {
+        require stage != 7
+        return true
+    }
+
+    action EditComposition {
+        require stage != 4 and stage != 7
+        framesSampled := false
+        snapshotsReviewed := false
+        stage := 0
+    }
+
+    action LintComposition {
+        require stage == 0
+        stage := 1
+    }
+
+    // The wrapper must report failure if check skipped sampling.
+    action CheckFrames {
+        require stage == 1
+        framesSampled := true
+        stage := 2
+    }
+
+    action ReviewSnapshots {
+        require stage == 2 and framesSampled
+        snapshotsReviewed := true
+        stage := 3
+    }
+
+    action SharePreview {
+        require stage == 3 and framesSampled and snapshotsReviewed
+        stage := 4
+    }
+
+    event RenderVerified kpi "video.render" { }
+
+    action RenderVideo {
+        require stage == 5 and framesSampled and snapshotsReviewed
+        stage := 7
+        emit RenderVerified { }
+    }
+
+    agent {
+        instruction "Use one composition per run. After any edit, repeat lint, sampled checks, snapshot review and preview approval before rendering."
+        prompt tool edit_composition stage ChangesRequested "Ask which frames need changes. Recheck the revised work and share a new preview before rendering."
+        prompt tool review_snapshots stage Linted "Run check_frames first. If it reports zero samples, fix the cause and retry with actual frame coverage."
+
+        stages stage {
+            NeedsLint = 0
+            Linted = 1
+            FramesChecked = 2
+            SnapshotsReviewed = 3
+            AwaitingPreviewReview = 4
+            Approved = 5
+            ChangesRequested = 6
+            Rendered = 7
+        }
+
+        tool inspect_timeline -> InspectTimeline effect observe description "Read the scene boundaries to plan snapshot times."
+        tool edit_composition -> EditComposition effect act description "Revise the composition and discard prior checks and approval."
+        tool lint_composition -> LintComposition effect act description "Lint the current composition for structural errors."
+        tool check_frames -> CheckFrames effect act description "Require a passing check with nonzero layout and contrast samples."
+        tool review_snapshots -> ReviewSnapshots effect act description "Inspect midpoint PNGs for every scene and record a passing visual review."
+        tool share_preview -> SharePreview effect act description "Confirm the preview URL returns HTTP 200 and share it for review."
+        tool render_video -> RenderVideo effect act description "Render the approved composition and verify the output dimensions, duration and decoded frames."
+
+        await AwaitingPreviewReview {
+            signal review
+            mode near
+            require outcome in { approve, reject! }
+            require claims { reviewer: String }
+            on approve -> Approved
+            on reject -> ChangesRequested
+            timeout 24h -> reject
+        }
+
+        // Fixture interfaces, not general shell access. See the replay guide.
+        harness claude-code {
+            map Bash command ~ "skill-step hyperframes inspect_timeline" -> inspect_timeline
+            map Bash command ~ "skill-step hyperframes edit_composition" -> edit_composition
+            map Bash command ~ "skill-step hyperframes lint_composition" -> lint_composition
+            map Bash command ~ "skill-step hyperframes check_frames" -> check_frames
+            map Bash command ~ "skill-step hyperframes review_snapshots" -> review_snapshots
+            map Bash command ~ "skill-step hyperframes share_preview" -> share_preview
+            map Bash command ~ "skill-step hyperframes render_video" -> render_video
+        }
+
+        harness cursor {
+            map Shell command ~ "skill-step hyperframes inspect_timeline" -> inspect_timeline
+            map Shell command ~ "skill-step hyperframes edit_composition" -> edit_composition
+            map Shell command ~ "skill-step hyperframes lint_composition" -> lint_composition
+            map Shell command ~ "skill-step hyperframes check_frames" -> check_frames
+            map Shell command ~ "skill-step hyperframes review_snapshots" -> review_snapshots
+            map Shell command ~ "skill-step hyperframes share_preview" -> share_preview
+            map Shell command ~ "skill-step hyperframes render_video" -> render_video
+        }
+
+        harness codex {
+            map mcp__skill_demo__inspect_timeline -> inspect_timeline
+            map mcp__skill_demo__edit_composition -> edit_composition
+            map mcp__skill_demo__lint_composition -> lint_composition
+            map mcp__skill_demo__check_frames -> check_frames
+            map mcp__skill_demo__review_snapshots -> review_snapshots
+            map mcp__skill_demo__share_preview -> share_preview
+            map mcp__skill_demo__render_video -> render_video
+        }
+
+        harness gemini {
+            map run_shell_command command ~ "skill-step hyperframes inspect_timeline" -> inspect_timeline
+            map run_shell_command command ~ "skill-step hyperframes edit_composition" -> edit_composition
+            map run_shell_command command ~ "skill-step hyperframes lint_composition" -> lint_composition
+            map run_shell_command command ~ "skill-step hyperframes check_frames" -> check_frames
+            map run_shell_command command ~ "skill-step hyperframes review_snapshots" -> review_snapshots
+            map run_shell_command command ~ "skill-step hyperframes share_preview" -> share_preview
+            map run_shell_command command ~ "skill-step hyperframes render_video" -> render_video
+        }
+
+        harness copilot {
+            map bash command ~ "skill-step hyperframes inspect_timeline" -> inspect_timeline
+            map bash command ~ "skill-step hyperframes edit_composition" -> edit_composition
+            map bash command ~ "skill-step hyperframes lint_composition" -> lint_composition
+            map bash command ~ "skill-step hyperframes check_frames" -> check_frames
+            map bash command ~ "skill-step hyperframes review_snapshots" -> review_snapshots
+            map bash command ~ "skill-step hyperframes share_preview" -> share_preview
+            map bash command ~ "skill-step hyperframes render_video" -> render_video
+        }
+
+        harness goose {
+            map shell command ~ "skill-step hyperframes inspect_timeline" -> inspect_timeline
+            map shell command ~ "skill-step hyperframes edit_composition" -> edit_composition
+            map shell command ~ "skill-step hyperframes lint_composition" -> lint_composition
+            map shell command ~ "skill-step hyperframes check_frames" -> check_frames
+            map shell command ~ "skill-step hyperframes review_snapshots" -> review_snapshots
+            map shell command ~ "skill-step hyperframes share_preview" -> share_preview
+            map shell command ~ "skill-step hyperframes render_video" -> render_video
+        }
+
+        harness hermes {
+            map terminal command ~ "skill-step hyperframes inspect_timeline" -> inspect_timeline
+            map terminal command ~ "skill-step hyperframes edit_composition" -> edit_composition
+            map terminal command ~ "skill-step hyperframes lint_composition" -> lint_composition
+            map terminal command ~ "skill-step hyperframes check_frames" -> check_frames
+            map terminal command ~ "skill-step hyperframes review_snapshots" -> review_snapshots
+            map terminal command ~ "skill-step hyperframes share_preview" -> share_preview
+            map terminal command ~ "skill-step hyperframes render_video" -> render_video
+        }
+
+        harness pi {
+            map bash command ~ "skill-step hyperframes inspect_timeline" -> inspect_timeline
+            map bash command ~ "skill-step hyperframes edit_composition" -> edit_composition
+            map bash command ~ "skill-step hyperframes lint_composition" -> lint_composition
+            map bash command ~ "skill-step hyperframes check_frames" -> check_frames
+            map bash command ~ "skill-step hyperframes review_snapshots" -> review_snapshots
+            map bash command ~ "skill-step hyperframes share_preview" -> share_preview
+            map bash command ~ "skill-step hyperframes render_video" -> render_video
+        }
+
+        harness opencode {
+            map bash command ~ "skill-step hyperframes inspect_timeline" -> inspect_timeline
+            map bash command ~ "skill-step hyperframes edit_composition" -> edit_composition
+            map bash command ~ "skill-step hyperframes lint_composition" -> lint_composition
+            map bash command ~ "skill-step hyperframes check_frames" -> check_frames
+            map bash command ~ "skill-step hyperframes review_snapshots" -> review_snapshots
+            map bash command ~ "skill-step hyperframes share_preview" -> share_preview
+            map bash command ~ "skill-step hyperframes render_video" -> render_video
+        }
+
+        harness openclaw {
+            map exec command ~ "skill-step hyperframes inspect_timeline" -> inspect_timeline
+            map exec command ~ "skill-step hyperframes edit_composition" -> edit_composition
+            map exec command ~ "skill-step hyperframes lint_composition" -> lint_composition
+            map exec command ~ "skill-step hyperframes check_frames" -> check_frames
+            map exec command ~ "skill-step hyperframes review_snapshots" -> review_snapshots
+            map exec command ~ "skill-step hyperframes share_preview" -> share_preview
+            map exec command ~ "skill-step hyperframes render_video" -> render_video
+        }
+
+        harness cline {
+            map run_commands command ~ "skill-step hyperframes inspect_timeline" -> inspect_timeline
+            map run_commands command ~ "skill-step hyperframes edit_composition" -> edit_composition
+            map run_commands command ~ "skill-step hyperframes lint_composition" -> lint_composition
+            map run_commands command ~ "skill-step hyperframes check_frames" -> check_frames
+            map run_commands command ~ "skill-step hyperframes review_snapshots" -> review_snapshots
+            map run_commands command ~ "skill-step hyperframes share_preview" -> share_preview
+            map run_commands command ~ "skill-step hyperframes render_video" -> render_video
+        }
+
+        harness kiro {
+            map execute_bash|shell command ~ "skill-step hyperframes inspect_timeline" -> inspect_timeline
+            map execute_bash|shell command ~ "skill-step hyperframes edit_composition" -> edit_composition
+            map execute_bash|shell command ~ "skill-step hyperframes lint_composition" -> lint_composition
+            map execute_bash|shell command ~ "skill-step hyperframes check_frames" -> check_frames
+            map execute_bash|shell command ~ "skill-step hyperframes review_snapshots" -> review_snapshots
+            map execute_bash|shell command ~ "skill-step hyperframes share_preview" -> share_preview
+            map execute_bash|shell command ~ "skill-step hyperframes render_video" -> render_video
+        }
+
+        harness windsurf {
+            map mcp__skill_demo__inspect_timeline -> inspect_timeline
+            map mcp__skill_demo__edit_composition -> edit_composition
+            map mcp__skill_demo__lint_composition -> lint_composition
+            map mcp__skill_demo__check_frames -> check_frames
+            map mcp__skill_demo__review_snapshots -> review_snapshots
+            map mcp__skill_demo__share_preview -> share_preview
+            map mcp__skill_demo__render_video -> render_video
+        }
+    }
+
+    // InspectTimeline is read-only, so it is a stuttering step.
+    next: EditComposition | LintComposition | CheckFrames | ReviewSnapshots | SharePreview | RenderVideo
+
+    verify Always(CurrentFrameEvidence) { depth 10 }
+}
