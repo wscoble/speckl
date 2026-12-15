@@ -1,0 +1,19 @@
+[
+  ["ok", "plan_board", "BoardPlanned"],
+  ["deny", "build_board", "BoardPlanned"],
+  ["ok", "critique_plan", "PlanCritiqued"],
+  ["ok", "build_board", "BoardBuilt"],
+  ["fail", "inspect_rendered_dom", "BoardBuilt"],
+  ["deny", "exercise_route_filter", "BoardBuilt"],
+  ["ok", "inspect_evidence", "BoardBuilt"],
+  ["ok", "inspect_rendered_dom", "DomInspected"],
+  ["deny", "hand_off_board", "DomInspected"],
+  ["ok", "exercise_route_filter", "FilterExercised"],
+  ["ok", "build_board", "BoardBuilt"],
+  ["deny", "hand_off_board", "BoardBuilt"],
+  ["deny", "exercise_route_filter", "BoardBuilt"],
+  ["ok", "inspect_rendered_dom", "DomInspected"],
+  ["ok", "exercise_route_filter", "FilterExercised"],
+  ["ok", "hand_off_board", "HandedOff"],
+  ["deny", "hand_off_board", "HandedOff"]
+]
