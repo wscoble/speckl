@@ -1,0 +1,248 @@
+speck RegressionFixVerification {
+    state {
+        stage: Nat
+        redVerified: Bool
+        focusedGreen: Bool
+        suiteGreen: Bool
+    }
+
+    init {
+        stage := 0
+        redVerified := false
+        focusedGreen := false
+        suiteGreen := false
+    }
+
+    invariant CurrentTestEvidence {
+        (redVerified == (stage >= 2)) and
+        (focusedGreen == (stage >= 4)) and
+        (suiteGreen == (stage >= 5))
+    }
+
+    action InspectFailure {
+        require stage != 6
+        return true
+    }
+
+    action WriteRegression {
+        require stage <= 2
+        redVerified := false
+        stage := 1
+    }
+
+    // Success means the wrapper saw the intended assertion fail, not just a nonzero exit.
+    action VerifyRed {
+        require stage == 1
+        redVerified := true
+        stage := 2
+    }
+
+    action EditImplementation {
+        require stage >= 2 and stage <= 4
+        require redVerified
+        focusedGreen := false
+        suiteGreen := false
+        stage := 3
+    }
+
+    action Refactor {
+        require stage == 5 and focusedGreen and suiteGreen
+        focusedGreen := false
+        suiteGreen := false
+        stage := 3
+    }
+
+    action RunRegression {
+        require stage == 3
+        focusedGreen := true
+        stage := 4
+    }
+
+    action RunFullSuite {
+        require stage == 4 and focusedGreen
+        suiteGreen := true
+        stage := 5
+    }
+
+    event FixReported kpi "regression.completion" { }
+
+    action ClaimDone {
+        require stage == 5 and redVerified and focusedGreen and suiteGreen
+        stage := 6
+        emit FixReported { }
+    }
+
+    agent {
+        instruction "Fix one regression. Name any failing tests in your report and cite fresh full-suite results before claiming completion."
+        prompt tool claim_done stage FocusedGreen "A passing regression alone is not a suite result. Run the full suite now and report any failure by name."
+        prompt tool edit_implementation stage TestWritten "Run verify_red first. If the test passes or fails for the wrong reason, correct it with write_regression and verify again."
+
+        stages stage {
+            NeedTest = 0
+            TestWritten = 1
+            RedVerified = 2
+            CodeChanged = 3
+            FocusedGreen = 4
+            SuiteGreen = 5
+            Done = 6
+        }
+
+        tool inspect_failure -> InspectFailure effect observe description "Read the bug report and available test output."
+        tool write_regression -> WriteRegression effect act description "Write or revise the regression test before changing production code."
+        tool verify_red -> VerifyRed effect act description "Confirm that the new test fails at the expected assertion for the reported bug."
+        tool edit_implementation -> EditImplementation effect act description "Apply a minimal correction without changing the test. Discard both green results."
+        tool refactor -> Refactor effect act description "Clean up green code, preserving behavior and tests. Both test runs must be repeated."
+        tool run_regression -> RunRegression effect act description "Run the same regression test and confirm it passes."
+        tool run_full_suite -> RunFullSuite effect act description "Run the complete project suite and check the exit status and full output for failures."
+        tool claim_done -> ClaimDone effect act description "Report the fix with the current full-suite command and results."
+
+        // Fixture interfaces, not general shell access. See the replay guide.
+        harness claude-code {
+            map Bash command ~ "skill-step superpowers inspect_failure" -> inspect_failure
+            map Bash command ~ "skill-step superpowers write_regression" -> write_regression
+            map Bash command ~ "skill-step superpowers verify_red" -> verify_red
+            map Bash command ~ "skill-step superpowers edit_implementation" -> edit_implementation
+            map Bash command ~ "skill-step superpowers refactor" -> refactor
+            map Bash command ~ "skill-step superpowers run_regression" -> run_regression
+            map Bash command ~ "skill-step superpowers run_full_suite" -> run_full_suite
+            map Bash command ~ "skill-step superpowers claim_done" -> claim_done
+        }
+
+        harness cursor {
+            map Shell command ~ "skill-step superpowers inspect_failure" -> inspect_failure
+            map Shell command ~ "skill-step superpowers write_regression" -> write_regression
+            map Shell command ~ "skill-step superpowers verify_red" -> verify_red
+            map Shell command ~ "skill-step superpowers edit_implementation" -> edit_implementation
+            map Shell command ~ "skill-step superpowers refactor" -> refactor
+            map Shell command ~ "skill-step superpowers run_regression" -> run_regression
+            map Shell command ~ "skill-step superpowers run_full_suite" -> run_full_suite
+            map Shell command ~ "skill-step superpowers claim_done" -> claim_done
+        }
+
+        harness codex {
+            map mcp__skill_demo__inspect_failure -> inspect_failure
+            map mcp__skill_demo__write_regression -> write_regression
+            map mcp__skill_demo__verify_red -> verify_red
+            map mcp__skill_demo__edit_implementation -> edit_implementation
+            map mcp__skill_demo__refactor -> refactor
+            map mcp__skill_demo__run_regression -> run_regression
+            map mcp__skill_demo__run_full_suite -> run_full_suite
+            map mcp__skill_demo__claim_done -> claim_done
+        }
+
+        harness gemini {
+            map run_shell_command command ~ "skill-step superpowers inspect_failure" -> inspect_failure
+            map run_shell_command command ~ "skill-step superpowers write_regression" -> write_regression
+            map run_shell_command command ~ "skill-step superpowers verify_red" -> verify_red
+            map run_shell_command command ~ "skill-step superpowers edit_implementation" -> edit_implementation
+            map run_shell_command command ~ "skill-step superpowers refactor" -> refactor
+            map run_shell_command command ~ "skill-step superpowers run_regression" -> run_regression
+            map run_shell_command command ~ "skill-step superpowers run_full_suite" -> run_full_suite
+            map run_shell_command command ~ "skill-step superpowers claim_done" -> claim_done
+        }
+
+        harness copilot {
+            map bash command ~ "skill-step superpowers inspect_failure" -> inspect_failure
+            map bash command ~ "skill-step superpowers write_regression" -> write_regression
+            map bash command ~ "skill-step superpowers verify_red" -> verify_red
+            map bash command ~ "skill-step superpowers edit_implementation" -> edit_implementation
+            map bash command ~ "skill-step superpowers refactor" -> refactor
+            map bash command ~ "skill-step superpowers run_regression" -> run_regression
+            map bash command ~ "skill-step superpowers run_full_suite" -> run_full_suite
+            map bash command ~ "skill-step superpowers claim_done" -> claim_done
+        }
+
+        harness goose {
+            map shell command ~ "skill-step superpowers inspect_failure" -> inspect_failure
+            map shell command ~ "skill-step superpowers write_regression" -> write_regression
+            map shell command ~ "skill-step superpowers verify_red" -> verify_red
+            map shell command ~ "skill-step superpowers edit_implementation" -> edit_implementation
+            map shell command ~ "skill-step superpowers refactor" -> refactor
+            map shell command ~ "skill-step superpowers run_regression" -> run_regression
+            map shell command ~ "skill-step superpowers run_full_suite" -> run_full_suite
+            map shell command ~ "skill-step superpowers claim_done" -> claim_done
+        }
+
+        harness hermes {
+            map terminal command ~ "skill-step superpowers inspect_failure" -> inspect_failure
+            map terminal command ~ "skill-step superpowers write_regression" -> write_regression
+            map terminal command ~ "skill-step superpowers verify_red" -> verify_red
+            map terminal command ~ "skill-step superpowers edit_implementation" -> edit_implementation
+            map terminal command ~ "skill-step superpowers refactor" -> refactor
+            map terminal command ~ "skill-step superpowers run_regression" -> run_regression
+            map terminal command ~ "skill-step superpowers run_full_suite" -> run_full_suite
+            map terminal command ~ "skill-step superpowers claim_done" -> claim_done
+        }
+
+        harness pi {
+            map bash command ~ "skill-step superpowers inspect_failure" -> inspect_failure
+            map bash command ~ "skill-step superpowers write_regression" -> write_regression
+            map bash command ~ "skill-step superpowers verify_red" -> verify_red
+            map bash command ~ "skill-step superpowers edit_implementation" -> edit_implementation
+            map bash command ~ "skill-step superpowers refactor" -> refactor
+            map bash command ~ "skill-step superpowers run_regression" -> run_regression
+            map bash command ~ "skill-step superpowers run_full_suite" -> run_full_suite
+            map bash command ~ "skill-step superpowers claim_done" -> claim_done
+        }
+
+        harness opencode {
+            map bash command ~ "skill-step superpowers inspect_failure" -> inspect_failure
+            map bash command ~ "skill-step superpowers write_regression" -> write_regression
+            map bash command ~ "skill-step superpowers verify_red" -> verify_red
+            map bash command ~ "skill-step superpowers edit_implementation" -> edit_implementation
+            map bash command ~ "skill-step superpowers refactor" -> refactor
+            map bash command ~ "skill-step superpowers run_regression" -> run_regression
+            map bash command ~ "skill-step superpowers run_full_suite" -> run_full_suite
+            map bash command ~ "skill-step superpowers claim_done" -> claim_done
+        }
+
+        harness openclaw {
+            map exec command ~ "skill-step superpowers inspect_failure" -> inspect_failure
+            map exec command ~ "skill-step superpowers write_regression" -> write_regression
+            map exec command ~ "skill-step superpowers verify_red" -> verify_red
+            map exec command ~ "skill-step superpowers edit_implementation" -> edit_implementation
+            map exec command ~ "skill-step superpowers refactor" -> refactor
+            map exec command ~ "skill-step superpowers run_regression" -> run_regression
+            map exec command ~ "skill-step superpowers run_full_suite" -> run_full_suite
+            map exec command ~ "skill-step superpowers claim_done" -> claim_done
+        }
+
+        harness cline {
+            map run_commands command ~ "skill-step superpowers inspect_failure" -> inspect_failure
+            map run_commands command ~ "skill-step superpowers write_regression" -> write_regression
+            map run_commands command ~ "skill-step superpowers verify_red" -> verify_red
+            map run_commands command ~ "skill-step superpowers edit_implementation" -> edit_implementation
+            map run_commands command ~ "skill-step superpowers refactor" -> refactor
+            map run_commands command ~ "skill-step superpowers run_regression" -> run_regression
+            map run_commands command ~ "skill-step superpowers run_full_suite" -> run_full_suite
+            map run_commands command ~ "skill-step superpowers claim_done" -> claim_done
+        }
+
+        harness kiro {
+            map execute_bash|shell command ~ "skill-step superpowers inspect_failure" -> inspect_failure
+            map execute_bash|shell command ~ "skill-step superpowers write_regression" -> write_regression
+            map execute_bash|shell command ~ "skill-step superpowers verify_red" -> verify_red
+            map execute_bash|shell command ~ "skill-step superpowers edit_implementation" -> edit_implementation
+            map execute_bash|shell command ~ "skill-step superpowers refactor" -> refactor
+            map execute_bash|shell command ~ "skill-step superpowers run_regression" -> run_regression
+            map execute_bash|shell command ~ "skill-step superpowers run_full_suite" -> run_full_suite
+            map execute_bash|shell command ~ "skill-step superpowers claim_done" -> claim_done
+        }
+
+        harness windsurf {
+            map mcp__skill_demo__inspect_failure -> inspect_failure
+            map mcp__skill_demo__write_regression -> write_regression
+            map mcp__skill_demo__verify_red -> verify_red
+            map mcp__skill_demo__edit_implementation -> edit_implementation
+            map mcp__skill_demo__refactor -> refactor
+            map mcp__skill_demo__run_regression -> run_regression
+            map mcp__skill_demo__run_full_suite -> run_full_suite
+            map mcp__skill_demo__claim_done -> claim_done
+        }
+    }
+
+    // InspectFailure is read-only, covered by the model's stuttering step.
+    next: WriteRegression | VerifyRed | EditImplementation | Refactor | RunRegression | RunFullSuite | ClaimDone
+
+    verify Always(CurrentTestEvidence) { depth 10 }
+}
