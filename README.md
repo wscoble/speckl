@@ -253,6 +253,7 @@ These inputs used to parse. Each one is now an error. The same rule is in [speck
 - [Verifier plug-ins](docs/verifier-plugins.md) — writing and pinning a signal verifier; Sigstore reference plug-in in [plugins/verifier-sigstore](plugins/verifier-sigstore/)
 - [MCP tool definitions](docs/mcp-tool-definitions.md) — pin and cosign a server's `tools/list`, and fail closed when it drifts
 - [SpeckDL Language Spec](speckdl/SPEC.md) — syntax and semantics
+- [Claims layer dossier (v0.4)](docs/claims-dossier.md) — design record for the claims layer (primitives, block form, claims surface, verdict lattice). Build tasks: [v0.4 work order](docs/v0.4-work-order.md).
 
 ## Status
 
