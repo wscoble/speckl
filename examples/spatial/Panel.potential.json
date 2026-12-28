@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "channels": {
+    "band": { "pin": "Band.heightMm", "min": 20, "max": 44, "step": 4 },
+    "crown": [
+      { "Crown.panels": 4, "Crown.liftMm": 28, "Crown.fullnessMm": 8 },
+      { "Crown.panels": 5, "Crown.liftMm": 46, "Crown.fullnessMm": 22 },
+      { "Crown.panels": 6, "Crown.liftMm": 38, "Crown.fullnessMm": 14 },
+      { "Crown.panels": 8, "Crown.liftMm": 60, "Crown.fullnessMm": 30 },
+      { "Crown.panels": 10, "Crown.liftMm": 52, "Crown.fullnessMm": 38 }
+    ],
+    "dye": [
+      { "Dye.red": 42, "Dye.green": 72, "Dye.blue": 87 },
+      { "Dye.red": 151, "Dye.green": 62, "Dye.blue": 37 },
+      { "Dye.red": 101, "Dye.green": 113, "Dye.blue": 74 },
+      { "Dye.red": 205, "Dye.green": 144, "Dye.blue": 51 },
+      { "Dye.red": 100, "Dye.green": 54, "Dye.blue": 77 },
+      { "Dye.red": 173, "Dye.green": 154, "Dye.blue": 117 },
+      { "Dye.red": 45, "Dye.green": 49, "Dye.blue": 56 },
+      { "Dye.red": 56, "Dye.green": 119, "Dye.blue": 108 }
+    ]
+  }
+}

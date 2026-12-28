@@ -1,0 +1,11 @@
+{
+  "patterns": { "panel-pattern": { "model": "panel", "cut_mm": 580, "thickness_mm": 2 } },
+  "contracts": { "panel": { "render": { "Band": ["heightMm"], "Crown": ["liftMm", "fullnessMm", "panels"], "Dye": ["red", "green", "blue"] }, "construction": [] } },
+  "graphs": {
+    "Band": { "handlers": [], "nodes": [{ "state": { "heightMm": 32 }, "next": {} }] },
+    "Crown": { "handlers": [], "nodes": [{ "state": { "liftMm": 20, "fullnessMm": 10, "panels": 6 }, "next": {} }] },
+    "Dye": { "handlers": [], "nodes": [{ "state": { "red": 120, "green": 40, "blue": 20 }, "next": {} }] }
+  },
+  "cast": [{ "pattern": "panel-pattern", "init": [] }],
+  "spatialPins": { "Band.heightMm": "mm", "Crown.liftMm": "mm", "Crown.fullnessMm": "mm", "Crown.panels": "count", "Dye.red": "rgb", "Dye.green": "rgb", "Dye.blue": "rgb" }
+}

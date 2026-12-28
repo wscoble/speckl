@@ -33,6 +33,8 @@
     "speckl-compile": "./dist/index.js"
   },
   "exports": {
+    ".": "./dist/api.js",
+    "./spatial": "./dist/spatial/input.js",
     "./package.json": "./package.json"
   },
   "files": [

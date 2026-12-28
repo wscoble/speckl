@@ -1,6 +1,6 @@
 // The compile pipeline behind `speckl <file> -t <target>`. Kept apart from
 // the CLI entry (index.ts) so tests can run it in-process.
-import { parseSpeckFile, type AST } from './parser.js';
+import { parseSpeckFile, parsedSource, type AST } from './parser.js';
 import { expandImports } from './imports.js';
 import { conservationLog, guardAst, type BackendId } from './conservation.js';
 import { generateCycloneDX } from './generators/cyclonedx.js';
@@ -21,6 +21,7 @@ import { generateCamel } from './generators/camel.js';
 import { generateN8n, N8nTranslateError } from './generators/n8n.js';
 import { OpenAPITarget } from './generators/openapi.js';
 import { generateAgent } from './generators/agent/index.js';
+import { maskInlineSpatial } from './spatial/inline.js';
 import { injectSignalActions } from './generators/agent/inject-signals.js';
 import fs from 'fs';
 import path from 'path';
@@ -71,7 +72,10 @@ export function compileSpec(file: string, options: CompileOptions): void {
   conservationLog.length = 0;
   console.log(`Compiling ${file}...`);
   
-  const ast = expandImports(parseSpeckFile(file), file, { rootDir: options.rootDir });
+  const parsed = parseSpeckFile(file);
+  const inlineSpatial = maskInlineSpatial(parsedSource(parsed) ?? '').found;
+  const ast = expandImports(parsed, file, { rootDir: options.rootDir });
+  if (inlineSpatial) console.warn('Inline Spatial block recognized; geometry is not validated by SpeckDL compile. Use `speckl spatial --inline` with an explicit context to validate geometry.');
   // Synthetic __signal_* actions are injected only for Z3 BMC (and again
   // inside the agent target). Other backends keep the source AST clean.
   const astForProof = injectSignalActions(ast);

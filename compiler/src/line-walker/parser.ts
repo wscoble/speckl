@@ -6,6 +6,7 @@ import { parseImportStatement } from './speck-part3.js';
 import { assertClosedSpec } from '../walker-strict.js';
 import { parseDomain } from '../domain-parse.js';
 import type { DomainNode } from '../speck-part0.js';
+import { maskInlineSpatial } from '../spatial/inline.js';
 
 export * from './speck-part0.js';
 export * from './speck-part1.js';
@@ -28,6 +29,7 @@ export function parseSpeckFile(filePath: string): AST {
  */
 
 export function parseSpeckContent(content: string, filePath?: string): AST {
+  content = maskInlineSpatial(content).text;
   setParseFile(filePath ?? '');
   // walker-strict throws through the live lexProblem, which reads the live
   // file slot. Set that slot too so the copy's diagnostics name the file.
