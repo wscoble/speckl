@@ -3,7 +3,7 @@
 // this does not fetch speckl from the npm registry).
 import { describe, it, expect, beforeAll } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, existsSync, cpSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, existsSync, cpSync, writeFileSync, symlinkSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path, { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,10 +26,27 @@ describe('local package tarball', () => {
 
   beforeAll(() => {
     const dest = mkdtempSync(join(tmpdir(), 'speckl-pack-'));
-    // `npm pack` runs `prepack` (the build), so the tarball holds a fresh dist/.
-    const p = run(npm, ['pack', '--json', '--pack-destination', dest], compilerDir);
-    if (p.status !== 0) throw new Error(p.stderr || p.stdout);
-    const info = JSON.parse(p.stdout.slice(p.stdout.indexOf('[')))[0];
+    const stage = mkdtempSync(join(tmpdir(), 'speckl-pack-source-'));
+    // npm pack runs prepack, whose build removes and recreates dist/. Keep that
+    // lifecycle isolated from parallel tests that execute the checkout's dist.
+    let info: any;
+    try {
+      cpSync(compilerDir, stage, {
+        recursive: true,
+        filter: (source) => {
+          const relative = path.relative(compilerDir, source);
+          return !relative.split(path.sep).some(part => ['node_modules', 'dist', 'test-output', 'review', '.git'].includes(part));
+        },
+      });
+      symlinkSync(join(compilerDir, 'node_modules'), join(stage, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
+      // `npm pack` runs `prepack` (the build), so the tarball holds a fresh dist/.
+      const p = run(npm, ['pack', '--json', '--pack-destination', dest], stage);
+      if (p.status !== 0) throw new Error(p.stderr || p.stdout);
+      info = JSON.parse(p.stdout.slice(p.stdout.indexOf('[')))[0];
+    } finally {
+      // Removing this temp tree unlinks node_modules; it does not traverse the symlink.
+      rmSync(stage, { recursive: true, force: true });
+    }
     files = info.files.map((f: { path: string }) => f.path);
     tarball = join(dest, info.filename);
     project = mkdtempSync(join(tmpdir(), 'speckl-install-'));
@@ -41,7 +58,7 @@ describe('local package tarball', () => {
   it('is named speckl, with both bins, an exports map and an engines floor', () => {
     expect(pkg.name).toBe('speckl');
     expect(pkg.bin).toEqual({ speckl: './dist/index.js', 'speckl-compile': './dist/index.js' });
-    expect(pkg.exports).toEqual({ './package.json': './package.json' });
+    expect(pkg.exports).toEqual({ '.': './dist/api.js', './spatial': './dist/spatial/input.js', './package.json': './package.json' });
     expect(pkg.engines.node).toBe('>=20');
     expect(pkg.scripts.prepack).toBe('npm run build');
   });
@@ -76,6 +93,16 @@ describe('local package tarball', () => {
     expect(noPath.stderr).toMatch(/examples does not exist/);
     expect(noPath.stderr).toContain(join(prefix, 'lib', 'node_modules', 'examples'));
   }, 120_000);
+
+  it('exports side-effect-free Spatial and graph APIs from installed package entry points', () => {
+    const api = run(process.execPath, ['--input-type=module', '-e', `import * as spatial from 'speckl/spatial';
+      import * as api from 'speckl';
+      for (const key of ['compileSpatialInput', 'bracketSpatial', 'branchSpatial', 'freezeSpatial', 'replaySpatial']) {
+        if (typeof api[key] !== 'function' || spatial[key] !== api[key]) process.exit(1);
+      }
+      if (typeof api.exportReachableGraph !== 'function' || typeof api.validateContactAssembly !== 'function') process.exit(1)`], project);
+    expect(api.status, api.stderr).toBe(0);
+  });
 
   it('local tarball: speckl --help / --version and the speckl-compile alias', () => {
     const help = run(npx, ['--no-install', 'speckl', '--help'], project);

@@ -56,6 +56,8 @@ Add `$HOME/.local/bin` to your shell profile if you want the commands in new ter
 
 The packed `speckl` does not include `examples/`. `speckl verify` with no spec paths looks for that directory next to the installed package and fails. Pass a spec file or directory, or `--examples <dir>` to use that directory's `.speckl-unchecked.json`. In a checkout, `node dist/index.js verify` with no paths uses this repository's `examples/`.
 
+Spatial v1 standalone and inline input, its explicit context format, CLI, and package API are documented in [docs/spatial.md](docs/spatial.md). This companion compiler is separate from ordinary SpeckDL target compilation. [Seeded design brackets](docs/spatial.md#seeded-design-brackets) let you sample static render pins, freeze a choice and vary selected channels. The Panel example includes an optional Blender contact sheet and GLB preview.
+
 Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 For agent rails in Claude Code, Cursor, Codex CLI, Gemini CLI, GitHub Copilot

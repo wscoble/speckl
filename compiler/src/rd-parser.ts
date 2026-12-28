@@ -20,6 +20,7 @@ import {
 } from './parser.js';
 import { SpeckToken, lexSpeck, parseErrorAt } from './speck-lex.js';
 import { parseDomain } from './domain-parse.js';
+import { maskInlineSpatial } from './spatial/inline.js';
 
 const BLOCK_STARTERS = [
   'state:', 'init:', 'action ', 'event ', 'provenance ', 'bom ', 'interface ',
@@ -28,7 +29,7 @@ const BLOCK_STARTERS = [
 ];
 
 export function parseSpeckDocument(content: string, filePath?: string): AST {
-  return parseSpeckStrict(content, filePath);
+  return parseSpeckStrict(maskInlineSpatial(content).text, filePath);
 }
 
 function parseSpeckStrict(content: string, filePath?: string): AST {
