@@ -57,7 +57,7 @@ export function parseSpeckContent(content: string, filePath?: string): AST {
     // there does not start the line; treating it as absent drops the speck
     // or the action. A `speck` still inside the comment has no code, so it
     // is not a speck.
-    if (line.startsWith('*/') && /^(speck|action|invariant|state|init)\b/.test(code)) {
+    if (line.startsWith('*/') && /^(speck|action|invariant|never|state|init)\b/.test(code)) {
       throw lexProblem(i + 1, 'header is not at the start of the line');
     }
 

@@ -143,12 +143,13 @@ export function parseInitBlockMultiline(lines: string[], startIndex: number, sta
  */
 export function parseInvariantBlockMultiline(lines: string[], startIndex: number, startBraceCount: number): InvariantMemberNode {
   const firstLine = lines[startIndex].trim();
-  const headerMatch = firstLine.match(/^invariant\s+([\w\s]+?)\s*\{/);
-  const name = headerMatch ? headerMatch[1].trim() : `invariant_${startIndex + 1}`;
+  const headerMatch = firstLine.match(/^(invariant|never)\s+([\w\s]+?)\s*\{/);
+  const name = headerMatch ? headerMatch[2].trim() : `invariant_${startIndex + 1}`;
   // A trailing `//` is a comment. The line walker left it in the expression.
   const expr = stripInvariantExpr(braceInner(lines, startIndex));
   if (!expr) throw lexProblem(startIndex + 1, 'invariant expression is empty');
-  return { type: 'invariant', name, expr };
+  // `never Name { cond }` is sugar for `invariant Name { not (cond) }`.
+  return { type: 'invariant', name, expr: headerMatch?.[1] === 'never' ? `not (${expr})` : expr };
 }
 
 /**

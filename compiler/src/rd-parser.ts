@@ -25,7 +25,7 @@ import { maskInlineSpatial } from './spatial/inline.js';
 const BLOCK_STARTERS = [
   'state:', 'init:', 'action ', 'event ', 'provenance ', 'bom ', 'interface ',
   'state {', 'init {', 'verify ', 'constraint ', 'input:', 'output:', 'service ', 'oneof ', 'transition ',
-  'state as ', 'type ', 'component ', 'invariant ', 'agent {', 'agent ',
+  'state as ', 'type ', 'component ', 'invariant ', 'never ', 'agent {', 'agent ',
 ];
 
 export function parseSpeckDocument(content: string, filePath?: string): AST {
@@ -283,7 +283,7 @@ function parseSpeck(content: string, lines: string[], tokens: SpeckToken[], byLi
       if (member && member.type === 'invariant' && open && close) {
         const expr = stripInvariantExpr(content.slice(open.end, close.start));
         if (!expr) throw parseErrorAt(filePath, open.line, open.column, 'invariant expression is empty');
-        member.expr = expr;
+        member.expr = line.startsWith('never ') ? `not (${expr})` : expr;
       }
       if (!member && line.startsWith('verify')) throw unsupportedVerify(line, i);
       if (!member) rejectUnparsed(filePath, rawLine, i + 1, line);

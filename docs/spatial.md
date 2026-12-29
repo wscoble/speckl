@@ -20,11 +20,55 @@ The `speckl spatial` and legacy `speckl-compile spatial` commands use the same e
 
 ## TypeScript API
 
-The package exports `speckl/spatial` with `compileSpatialInput(text, context, { file?, inline? })`. Supply the typed context object directly. `inline: true` extracts exactly one `spatial { ... }` block. The body is the existing Spatial v1 model text, unchanged from a standalone `.spatial` document. Inline extraction is an input-format option only: it does not add geometric obligations to SpeckDL `verify` or Z3, and standalone and inline input use the same read-only Spatial compiler. `extractSpatialBlock` is also exported for callers that only need extraction.
+The package exports `speckl/spatial` with `compileSpatialInput(text, context, { file?, inline? })`. Supply the typed context object directly. `inline: true` extracts exactly one `spatial { ... }` block. The body is the existing Spatial v1 model text, unchanged from a standalone `.spatial` document. Inline extraction is an input-format option only: it does not add geometric obligations to SpeckDL `verify` or Z3, and standalone and inline input use the same read-only Spatial compiler. `extractSpatialBlock` is also exported for callers that only need extraction. An inline block inherits the enclosing speck's invariants; see Invariants.
 
 The context JSON has `patterns`, `contracts`, `graphs`, `cast`, and `spatialPins` members. The runnable, synthetic example is `examples/spatial/context.json`; it is data only and contains no code loading. Binding and value checks remain fail-closed in the text compiler. Comments and strings are respected while finding the balanced block. A SpeckDL identifier named `spatial` is not itself a block.
 
 Spatial v1 supports the kernels and typed pins listed in `compiler/src/spatial/index.ts`. It is limited to one model per input and bounded to 128 parts and 64 creases per shell. ContactAssembly JSON is a separate validator and requires its linked machine action list; it is not Spatial v1 geometry.
+
+## Invariants
+
+Speckl invariants spill over into Spatial. The same `invariant` and `never` syntax used by SpeckDL applies here. `never Name { condition }` is sugar for `invariant Name { not (condition) }`.
+
+An inline `spatial { ... }` block inherits the enclosing machine's invariants. A standalone `.spatial` model declares them with that same syntax. Spatial checks spilled geometric and pin invariants at compile, bracket, freeze, and replay. Those checks use the Spatial validator, not Z3. A failed or unevaluable Spatial invariant is a failure. It is never silently skipped.
+
+The mesh must never be broken. That is the first built-in geometric invariant. It is always on and cannot be disabled:
+
+```
+never MeshIntact {
+  mesh.broken
+}
+```
+
+`invariant MeshIntact { not (mesh.broken) }` is the same rule. Omitting the clause does not turn it off.
+
+A mesh is broken when any of these hold:
+
+- a vertex is NaN or Infinity
+- a face is degenerate or has zero area
+- an edge is non-manifold
+- faces were removed relative to the source or declared topology
+- the result has new open boundary edges (holes) beyond those the source or declared shell already has
+- pieces that were connected in the source are detached
+
+`compileSpatial` tessellates a deterministic canonical mesh for each part and refuses a broken result. Bracket draws do the same after resolving pins: a candidate whose geometry would be broken is rejected, cannot be frozen, and is checked again on replay.
+
+Consumers such as Blender, three.js preview, and rig tools should call the same check on their outputs:
+
+```ts
+import { validateMeshIntegrity } from 'speckl/spatial';
+validateMeshIntegrity(before, after);
+```
+
+`validateMeshIntegrity(before, after)` throws `SpatialMeshError` with a `never mesh.broken` diagnostic when the transform yields a broken mesh. `tessellateSpatialMesh(model)` returns the canonical part meshes for a resolved numeric model.
+
+A user invariant over Spatial pins is checked the same way:
+
+```
+invariant CrownLift {
+  Crown.liftMm >= 20
+}
+```
 
 ## Seeded design brackets
 

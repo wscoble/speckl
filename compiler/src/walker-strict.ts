@@ -20,7 +20,7 @@ import { parseDomain } from './domain-parse.js';
 const BLOCK_STARTERS = [
   'state:', 'init:', 'action ', 'event ', 'provenance ', 'bom ', 'interface ',
   'state {', 'init {', 'verify ', 'constraint ', 'input:', 'output:', 'service ', 'oneof ', 'transition ',
-  'state as ', 'type ', 'component ', 'invariant ', 'agent {', 'agent ',
+  'state as ', 'type ', 'component ', 'invariant ', 'never ', 'agent {', 'agent ',
 ];
 
 export function assertClosedSpec(content: string, file?: string): void {
@@ -44,7 +44,7 @@ function scanFile(lines: string[], byLine: SpeckToken[][], tokens: SpeckToken[],
     lex = masked.state;
     const line = lines[i].trim();
     const code = masked.text.trim();
-    if (line.startsWith('*/') && /^(speck|action|invariant|state|init)\b/.test(code)) {
+    if (line.startsWith('*/') && /^(speck|action|invariant|never|state|init)\b/.test(code)) {
       throw parseErrorAt(file, i + 1, undefined, 'header is not at the start of the line');
     }
     if (!line || !code || line.startsWith('//') || line.startsWith('/*')) {
@@ -176,7 +176,7 @@ function skipClosedConstraint(lines: string[], index: number): number {
         nextLine.startsWith('interface ') || nextLine.startsWith('provenance ') ||
         nextLine.startsWith('service ') || nextLine.startsWith('bom ') ||
         nextLine.startsWith('}') ||
-        nextLine.startsWith('next:') || nextLine.startsWith('invariant ') || nextLine.startsWith('agent ')) {
+        nextLine.startsWith('next:') || nextLine.startsWith('invariant ') || nextLine.startsWith('never ') || nextLine.startsWith('agent ')) {
       break;
     }
     i++;

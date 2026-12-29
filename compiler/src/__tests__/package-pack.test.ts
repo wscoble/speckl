@@ -97,7 +97,7 @@ describe('local package tarball', () => {
   it('exports side-effect-free Spatial and graph APIs from installed package entry points', () => {
     const api = run(process.execPath, ['--input-type=module', '-e', `import * as spatial from 'speckl/spatial';
       import * as api from 'speckl';
-      for (const key of ['compileSpatialInput', 'bracketSpatial', 'branchSpatial', 'freezeSpatial', 'replaySpatial']) {
+      for (const key of ['compileSpatialInput', 'bracketSpatial', 'branchSpatial', 'freezeSpatial', 'replaySpatial', 'validateMeshIntegrity', 'tessellateSpatialMesh']) {
         if (typeof api[key] !== 'function' || spatial[key] !== api[key]) process.exit(1);
       }
       if (typeof api.exportReachableGraph !== 'function' || typeof api.validateContactAssembly !== 'function') process.exit(1)`], project);

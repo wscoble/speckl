@@ -10,6 +10,9 @@ speck PanelSpec {
   }
   spatial {
     model Panel for panel-pattern {
+      never MeshIntact {
+        mesh.broken
+      }
       dye Dye.red Dye.green Dye.blue
       band: OvalBand cut=cloth.cut_mm gauge=attachment.thickness_mm height=Band.heightMm aspect=1.0 front=9mm wave=2mm
       crown: GatheredShell on=band.upper lift=Crown.liftMm fullness=Crown.fullnessMm panels=Crown.panels lean=15mm offsetX=-5mm offsetY=7mm
