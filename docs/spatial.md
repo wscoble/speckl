@@ -30,7 +30,7 @@ Spatial v1 supports the kernels and typed pins listed in `compiler/src/spatial/i
 
 Speckl invariants spill over into Spatial. The same `invariant` and `never` syntax used by SpeckDL applies here. `never Name { condition }` is sugar for `invariant Name { not (condition) }`.
 
-An inline `spatial { ... }` block inherits the enclosing machine's invariants. A standalone `.spatial` model declares them with that same syntax. Spatial checks spilled geometric and pin invariants at compile, bracket, freeze, and replay. Those checks use the Spatial validator, not Z3. A failed or unevaluable Spatial invariant is a failure. It is never silently skipped.
+An inline `spatial { ... }` block inherits the enclosing machine's invariants. A standalone `.spatial` model declares them with that same syntax. Spatial checks spilled geometric and pin invariants at compile, bracket, freeze, and replay. Those checks use the Spatial validator, not Z3. A failed or unevaluable Spatial invariant is a failure. A declared invariant that Spatial classifies as Spatial is never silently skipped; the classification rule and its misspelled-pin gap are stated below.
 
 The mesh must never be broken. That is the first built-in geometric invariant. It is always on and cannot be disabled:
 
