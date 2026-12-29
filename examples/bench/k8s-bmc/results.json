@@ -1,0 +1,5604 @@
+{
+  "z3": "Z3 version 4.8.12 - 64 bit",
+  "generatedAt": "2026-12-29T22:25:49.040Z",
+  "depths": [
+    8,
+    15,
+    20,
+    25
+  ],
+  "z3TimeoutSeconds": 180,
+  "natCap": 8,
+  "method": {
+    "timing": "Per-verify: rewrite all verify depths, compile AST Z3 once per (spec, depth), split each (push)/(pop) obligation with the shared preamble, time z3 -T on that query alone.",
+    "reachability": "Explicit BFS over SpeckDL actions with Nat capped at 8. Transitions that would assign Nat > cap are refused. Diameter is max shortest-path distance among reachable capped states. When unbounded counters exist, a control projection drops those vars (saturating them at the cap) and reports controlDiameter.",
+    "completeness": "For finite-control machines (Finalizers, GarbageCollection), BMC depth >= diameter covers every reachable state under the model. For machines with unbounded counters, no finite depth is complete for Always over those counters; controlDiameter is a lower bound for exploring control structure only."
+  },
+  "reachability": {
+    "K8sApiObjectLifecycle": {
+      "natCap": 8,
+      "states": 265,
+      "diameter": 13,
+      "actionEdges": 672,
+      "controlDiameter": 4,
+      "controlStates": 6,
+      "milestones": {
+        "PersistCreate": {
+          "dist": 4,
+          "path": [
+            "SubmitCreate",
+            "MutatingAdmitDefault",
+            "ValidatingAdmit",
+            "PersistCreate"
+          ]
+        },
+        "SpecThenStatus": {
+          "dist": 6,
+          "path": [
+            "SubmitCreate",
+            "MutatingAdmitDefault",
+            "ValidatingAdmit",
+            "PersistCreate",
+            "UpdateSpecFresh",
+            "WriteStatus"
+          ]
+        },
+        "StaleConflict": {
+          "dist": 6,
+          "path": [
+            "SubmitCreate",
+            "MutatingAdmitDefault",
+            "ValidatingAdmit",
+            "PersistCreate",
+            "WriteStatus",
+            "UpdateSpecStale"
+          ]
+        }
+      },
+      "growth": [
+        {
+          "depth": 0,
+          "newStates": 1,
+          "reachableStates": 1
+        },
+        {
+          "depth": 1,
+          "newStates": 1,
+          "reachableStates": 2
+        },
+        {
+          "depth": 2,
+          "newStates": 1,
+          "reachableStates": 3
+        },
+        {
+          "depth": 3,
+          "newStates": 2,
+          "reachableStates": 5
+        },
+        {
+          "depth": 4,
+          "newStates": 1,
+          "reachableStates": 6
+        },
+        {
+          "depth": 5,
+          "newStates": 2,
+          "reachableStates": 8
+        },
+        {
+          "depth": 6,
+          "newStates": 5,
+          "reachableStates": 13
+        },
+        {
+          "depth": 7,
+          "newStates": 10,
+          "reachableStates": 23
+        },
+        {
+          "depth": 8,
+          "newStates": 18,
+          "reachableStates": 41
+        },
+        {
+          "depth": 9,
+          "newStates": 29,
+          "reachableStates": 70
+        },
+        {
+          "depth": 10,
+          "newStates": 43,
+          "reachableStates": 113
+        },
+        {
+          "depth": 11,
+          "newStates": 60,
+          "reachableStates": 173
+        },
+        {
+          "depth": 12,
+          "newStates": 71,
+          "reachableStates": 244
+        },
+        {
+          "depth": 13,
+          "newStates": 21,
+          "reachableStates": 265
+        }
+      ],
+      "deepestMilestone": 6
+    },
+    "K8sControllerReconcile": {
+      "natCap": 8,
+      "states": 1866,
+      "diameter": 20,
+      "actionEdges": 8242,
+      "controlDiameter": 9,
+      "controlStates": 52,
+      "milestones": {
+        "RequeueAfter": {
+          "dist": 4,
+          "path": [
+            "BecomeLeader",
+            "WatchEvent",
+            "StartReconcile",
+            "ReconcileRequeueAfter"
+          ]
+        },
+        "ErrorBackoff": {
+          "dist": 4,
+          "path": [
+            "BecomeLeader",
+            "WatchEvent",
+            "StartReconcile",
+            "ReconcileError"
+          ]
+        },
+        "LeaderSuccess": {
+          "dist": 5,
+          "path": [
+            "BecomeLeader",
+            "WatchEvent",
+            "StartReconcile",
+            "ExternalBecomesReady",
+            "ReconcileSuccess"
+          ]
+        }
+      },
+      "growth": [
+        {
+          "depth": 0,
+          "newStates": 1,
+          "reachableStates": 1
+        },
+        {
+          "depth": 1,
+          "newStates": 3,
+          "reachableStates": 4
+        },
+        {
+          "depth": 2,
+          "newStates": 3,
+          "reachableStates": 7
+        },
+        {
+          "depth": 3,
+          "newStates": 4,
+          "reachableStates": 11
+        },
+        {
+          "depth": 4,
+          "newStates": 14,
+          "reachableStates": 25
+        },
+        {
+          "depth": 5,
+          "newStates": 29,
+          "reachableStates": 54
+        },
+        {
+          "depth": 6,
+          "newStates": 55,
+          "reachableStates": 109
+        },
+        {
+          "depth": 7,
+          "newStates": 77,
+          "reachableStates": 186
+        },
+        {
+          "depth": 8,
+          "newStates": 104,
+          "reachableStates": 290
+        },
+        {
+          "depth": 9,
+          "newStates": 134,
+          "reachableStates": 424
+        },
+        {
+          "depth": 10,
+          "newStates": 176,
+          "reachableStates": 600
+        },
+        {
+          "depth": 11,
+          "newStates": 198,
+          "reachableStates": 798
+        },
+        {
+          "depth": 12,
+          "newStates": 212,
+          "reachableStates": 1010
+        },
+        {
+          "depth": 13,
+          "newStates": 201,
+          "reachableStates": 1211
+        },
+        {
+          "depth": 14,
+          "newStates": 199,
+          "reachableStates": 1410
+        },
+        {
+          "depth": 15,
+          "newStates": 159,
+          "reachableStates": 1569
+        },
+        {
+          "depth": 16,
+          "newStates": 129,
+          "reachableStates": 1698
+        },
+        {
+          "depth": 17,
+          "newStates": 88,
+          "reachableStates": 1786
+        },
+        {
+          "depth": 18,
+          "newStates": 59,
+          "reachableStates": 1845
+        },
+        {
+          "depth": 19,
+          "newStates": 18,
+          "reachableStates": 1863
+        },
+        {
+          "depth": 20,
+          "newStates": 3,
+          "reachableStates": 1866
+        }
+      ],
+      "deepestMilestone": 5
+    },
+    "K8sFinalizers": {
+      "natCap": 8,
+      "states": 7,
+      "diameter": 4,
+      "actionEdges": 10,
+      "controlDiameter": null,
+      "controlStates": null,
+      "milestones": {
+        "ExternalCreated": {
+          "dist": 3,
+          "path": [
+            "Create",
+            "AddFinalizer",
+            "CreateExternal"
+          ]
+        },
+        "FullCleanup": {
+          "dist": 5,
+          "path": [
+            "Create",
+            "AddFinalizer",
+            "DeleteWithFinalizer",
+            "RemoveFinalizer",
+            "RemoveFromStorage"
+          ]
+        },
+        "FinalizerCycle": {
+          "dist": 7,
+          "path": [
+            "Create",
+            "AddFinalizer",
+            "CreateExternal",
+            "DeleteWithFinalizer",
+            "CleanupExternal",
+            "RemoveFinalizer",
+            "RemoveFromStorage"
+          ]
+        }
+      },
+      "growth": [
+        {
+          "depth": 0,
+          "newStates": 1,
+          "reachableStates": 1
+        },
+        {
+          "depth": 1,
+          "newStates": 1,
+          "reachableStates": 2
+        },
+        {
+          "depth": 2,
+          "newStates": 1,
+          "reachableStates": 3
+        },
+        {
+          "depth": 3,
+          "newStates": 2,
+          "reachableStates": 5
+        },
+        {
+          "depth": 4,
+          "newStates": 2,
+          "reachableStates": 7
+        }
+      ],
+      "deepestMilestone": 7
+    },
+    "K8sGarbageCollection": {
+      "natCap": 8,
+      "states": 10,
+      "diameter": 4,
+      "actionEdges": 9,
+      "controlDiameter": null,
+      "controlStates": null,
+      "milestones": {
+        "OrphanDone": {
+          "dist": 2,
+          "path": [
+            "ChooseOrphan",
+            "DeleteOwnerOrphan"
+          ]
+        },
+        "BackgroundDone": {
+          "dist": 3,
+          "path": [
+            "ChooseBackground",
+            "DeleteOwnerBackground",
+            "GcDependentBackground"
+          ]
+        },
+        "ForegroundDone": {
+          "dist": 4,
+          "path": [
+            "ChooseForeground",
+            "DeleteOwnerForeground",
+            "DeleteDependentForeground",
+            "FinishForeground"
+          ]
+        }
+      },
+      "growth": [
+        {
+          "depth": 0,
+          "newStates": 1,
+          "reachableStates": 1
+        },
+        {
+          "depth": 1,
+          "newStates": 3,
+          "reachableStates": 4
+        },
+        {
+          "depth": 2,
+          "newStates": 3,
+          "reachableStates": 7
+        },
+        {
+          "depth": 3,
+          "newStates": 2,
+          "reachableStates": 9
+        },
+        {
+          "depth": 4,
+          "newStates": 1,
+          "reachableStates": 10
+        }
+      ],
+      "deepestMilestone": 4
+    },
+    "K8sPodLifecycle": {
+      "natCap": 8,
+      "states": 2048,
+      "diameter": 34,
+      "actionEdges": 5931,
+      "controlDiameter": 12,
+      "controlStates": 336,
+      "milestones": {
+        "ReadyRunning": {
+          "dist": 5,
+          "path": [
+            "CreatePod",
+            "SetRestartAlways",
+            "ScheduleAndStart",
+            "StartupProbeSuccess",
+            "ReadinessProbeSuccess"
+          ]
+        },
+        "Restarted": {
+          "dist": 5,
+          "path": [
+            "CreatePod",
+            "SetRestartAlways",
+            "ScheduleAndStart",
+            "StartupProbeFailure",
+            "RestartAlways"
+          ]
+        },
+        "TerminalFailed": {
+          "dist": 5,
+          "path": [
+            "CreatePod",
+            "SetRestartAlways",
+            "ScheduleAndStart",
+            "NodeLost",
+            "NodeLostFailed"
+          ]
+        },
+        "TerminalSucceeded": {
+          "dist": 5,
+          "path": [
+            "CreatePod",
+            "SetRestartOnFailure",
+            "ScheduleAndStart",
+            "ContainerExitSuccess",
+            "MarkSucceeded"
+          ]
+        },
+        "GracefulSigkill": {
+          "dist": 8,
+          "path": [
+            "CreatePod",
+            "SetRestartAlways",
+            "ScheduleAndStart",
+            "BeginTerminate",
+            "RunPreStop",
+            "SendSigterm",
+            "GracePeriodExpires",
+            "SendSigkill"
+          ]
+        }
+      },
+      "growth": [
+        {
+          "depth": 0,
+          "newStates": 1,
+          "reachableStates": 1
+        },
+        {
+          "depth": 1,
+          "newStates": 1,
+          "reachableStates": 2
+        },
+        {
+          "depth": 2,
+          "newStates": 3,
+          "reachableStates": 5
+        },
+        {
+          "depth": 3,
+          "newStates": 3,
+          "reachableStates": 8
+        },
+        {
+          "depth": 4,
+          "newStates": 15,
+          "reachableStates": 23
+        },
+        {
+          "depth": 5,
+          "newStates": 41,
+          "reachableStates": 64
+        },
+        {
+          "depth": 6,
+          "newStates": 56,
+          "reachableStates": 120
+        },
+        {
+          "depth": 7,
+          "newStates": 69,
+          "reachableStates": 189
+        },
+        {
+          "depth": 8,
+          "newStates": 87,
+          "reachableStates": 276
+        },
+        {
+          "depth": 9,
+          "newStates": 92,
+          "reachableStates": 368
+        },
+        {
+          "depth": 10,
+          "newStates": 78,
+          "reachableStates": 446
+        },
+        {
+          "depth": 11,
+          "newStates": 74,
+          "reachableStates": 520
+        },
+        {
+          "depth": 12,
+          "newStates": 77,
+          "reachableStates": 597
+        },
+        {
+          "depth": 13,
+          "newStates": 72,
+          "reachableStates": 669
+        },
+        {
+          "depth": 14,
+          "newStates": 74,
+          "reachableStates": 743
+        },
+        {
+          "depth": 15,
+          "newStates": 77,
+          "reachableStates": 820
+        },
+        {
+          "depth": 16,
+          "newStates": 72,
+          "reachableStates": 892
+        },
+        {
+          "depth": 17,
+          "newStates": 74,
+          "reachableStates": 966
+        },
+        {
+          "depth": 18,
+          "newStates": 77,
+          "reachableStates": 1043
+        },
+        {
+          "depth": 19,
+          "newStates": 72,
+          "reachableStates": 1115
+        },
+        {
+          "depth": 20,
+          "newStates": 74,
+          "reachableStates": 1189
+        },
+        {
+          "depth": 21,
+          "newStates": 77,
+          "reachableStates": 1266
+        },
+        {
+          "depth": 22,
+          "newStates": 72,
+          "reachableStates": 1338
+        },
+        {
+          "depth": 23,
+          "newStates": 74,
+          "reachableStates": 1412
+        },
+        {
+          "depth": 24,
+          "newStates": 77,
+          "reachableStates": 1489
+        },
+        {
+          "depth": 25,
+          "newStates": 72,
+          "reachableStates": 1561
+        },
+        {
+          "depth": 26,
+          "newStates": 74,
+          "reachableStates": 1635
+        },
+        {
+          "depth": 27,
+          "newStates": 77,
+          "reachableStates": 1712
+        },
+        {
+          "depth": 28,
+          "newStates": 72,
+          "reachableStates": 1784
+        },
+        {
+          "depth": 29,
+          "newStates": 71,
+          "reachableStates": 1855
+        },
+        {
+          "depth": 30,
+          "newStates": 68,
+          "reachableStates": 1923
+        },
+        {
+          "depth": 31,
+          "newStates": 51,
+          "reachableStates": 1974
+        },
+        {
+          "depth": 32,
+          "newStates": 35,
+          "reachableStates": 2009
+        },
+        {
+          "depth": 33,
+          "newStates": 27,
+          "reachableStates": 2036
+        },
+        {
+          "depth": 34,
+          "newStates": 12,
+          "reachableStates": 2048
+        }
+      ],
+      "deepestMilestone": 8
+    },
+    "K8sWorkOrderOperator": {
+      "natCap": 8,
+      "states": 421,
+      "diameter": 12,
+      "actionEdges": 771,
+      "controlDiameter": 6,
+      "controlStates": 19,
+      "milestones": {
+        "DeleteWithoutFinalizer": {
+          "dist": 2,
+          "path": [
+            "AdmitAndPersist",
+            "DeleteWithoutFinalizer"
+          ]
+        },
+        "ReadyLive": {
+          "dist": 5,
+          "path": [
+            "BecomeLeader",
+            "AdmitAndPersist",
+            "AddFinalizer",
+            "CreateWorker",
+            "WriteReadyStatus"
+          ]
+        },
+        "FinalizerDelete": {
+          "dist": 8,
+          "path": [
+            "BecomeLeader",
+            "AdmitAndPersist",
+            "AddFinalizer",
+            "CreateWorker",
+            "RequestDelete",
+            "CleanupWorker",
+            "RemoveFinalizer",
+            "RemoveFromStorage"
+          ]
+        }
+      },
+      "growth": [
+        {
+          "depth": 0,
+          "newStates": 1,
+          "reachableStates": 1
+        },
+        {
+          "depth": 1,
+          "newStates": 2,
+          "reachableStates": 3
+        },
+        {
+          "depth": 2,
+          "newStates": 3,
+          "reachableStates": 6
+        },
+        {
+          "depth": 3,
+          "newStates": 6,
+          "reachableStates": 12
+        },
+        {
+          "depth": 4,
+          "newStates": 9,
+          "reachableStates": 21
+        },
+        {
+          "depth": 5,
+          "newStates": 14,
+          "reachableStates": 35
+        },
+        {
+          "depth": 6,
+          "newStates": 21,
+          "reachableStates": 56
+        },
+        {
+          "depth": 7,
+          "newStates": 30,
+          "reachableStates": 86
+        },
+        {
+          "depth": 8,
+          "newStates": 46,
+          "reachableStates": 132
+        },
+        {
+          "depth": 9,
+          "newStates": 70,
+          "reachableStates": 202
+        },
+        {
+          "depth": 10,
+          "newStates": 99,
+          "reachableStates": 301
+        },
+        {
+          "depth": 11,
+          "newStates": 85,
+          "reachableStates": 386
+        },
+        {
+          "depth": 12,
+          "newStates": 35,
+          "reachableStates": 421
+        }
+      ],
+      "deepestMilestone": 8
+    }
+  },
+  "runs": [
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "StageInRange",
+      "label": "Always(StageInRange) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 99,
+      "compileMs": 270,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "PersistedIffStage",
+      "label": "Always(PersistedIffStage) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 63,
+      "compileMs": 270,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "PersistedHasGeneration",
+      "label": "Always(PersistedHasGeneration) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 53,
+      "compileMs": 270,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "PersistedHasResourceVersion",
+      "label": "Always(PersistedHasResourceVersion) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 60,
+      "compileMs": 270,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "GenerationTracksSpecWrites",
+      "label": "Always(GenerationTracksSpecWrites) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 72,
+      "compileMs": 270,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "ObservedGenerationBound",
+      "label": "Always(ObservedGenerationBound) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 87,
+      "compileMs": 270,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "RejectedNotPersisted",
+      "label": "Always(RejectedNotPersisted) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 73,
+      "compileMs": 270,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "UnpersistedHasNoGeneration",
+      "label": "Always(UnpersistedHasNoGeneration) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 74,
+      "compileMs": 270,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "ObservedGenerationBound",
+      "label": "Always(ObservedGenerationBound) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 118,
+      "compileMs": 223,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "LastResultInRange",
+      "label": "Always(LastResultInRange) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 108,
+      "compileMs": 223,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "BackoffAtLeastOne",
+      "label": "Always(BackoffAtLeastOne) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 87,
+      "compileMs": 223,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "ReadyNotDegraded",
+      "label": "Always(ReadyNotDegraded) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 82,
+      "compileMs": 223,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "ReadyImpliesCaughtUp",
+      "label": "Always(ReadyImpliesCaughtUp) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 84,
+      "compileMs": 223,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "ReadyImpliesStatusMatchesSpec",
+      "label": "Always(ReadyImpliesStatusMatchesSpec) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 107,
+      "compileMs": 223,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "ProcessingRequiresLeader",
+      "label": "Always(ProcessingRequiresLeader) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 62,
+      "compileMs": 223,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sFinalizers",
+      "verify": "FinalizerKeepsObject",
+      "label": "Always(FinalizerKeepsObject) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 58,
+      "compileMs": 47,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sFinalizers",
+      "verify": "ExternalRequiresFinalizer",
+      "label": "Always(ExternalRequiresFinalizer) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 40,
+      "compileMs": 47,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sFinalizers",
+      "verify": "ExternalRequiresObject",
+      "label": "Always(ExternalRequiresObject) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 47,
+      "compileMs": 47,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sFinalizers",
+      "verify": "DeletionImpliesExists",
+      "label": "Always(DeletionImpliesExists) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 34,
+      "compileMs": 47,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sFinalizers",
+      "verify": "GoneMeansClean",
+      "label": "Always(GoneMeansClean) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 47,
+      "compileMs": 47,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sGarbageCollection",
+      "verify": "PolicyInRange",
+      "label": "Always(PolicyInRange) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 125,
+      "compileMs": 184,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sGarbageCollection",
+      "verify": "DependentOwnerImpliesOwnerPresentOrBackground",
+      "label": "Always(DependentOwnerImpliesOwnerPresentOrBackground) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 70,
+      "compileMs": 184,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sGarbageCollection",
+      "verify": "ForegroundKeepsOwnerUntilDependentGone",
+      "label": "Always(ForegroundKeepsOwnerUntilDependentGone) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 38,
+      "compileMs": 184,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sGarbageCollection",
+      "verify": "ForegroundDeletingWhileFinalizer",
+      "label": "Always(ForegroundDeletingWhileFinalizer) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 37,
+      "compileMs": 184,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sGarbageCollection",
+      "verify": "OrphanClearsOwnerRef",
+      "label": "Always(OrphanClearsOwnerRef) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 124,
+      "compileMs": 184,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sGarbageCollection",
+      "verify": "DependentStartsOwned",
+      "label": "Always(DependentStartsOwned) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 73,
+      "compileMs": 184,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "PhaseInRange",
+      "label": "Always(PhaseInRange) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 142,
+      "compileMs": 695,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "ContainerStateInRange",
+      "label": "Always(ContainerStateInRange) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 116,
+      "compileMs": 695,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "RestartPolicyInRange",
+      "label": "Always(RestartPolicyInRange) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 73,
+      "compileMs": 695,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "ReadyImpliesRunning",
+      "label": "Always(ReadyImpliesRunning) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 96,
+      "compileMs": 695,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "ReadyImpliesContainerRunning",
+      "label": "Always(ReadyImpliesContainerRunning) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 118,
+      "compileMs": 695,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "ReadyImpliesStartup",
+      "label": "Always(ReadyImpliesStartup) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 105,
+      "compileMs": 695,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "LiveImpliesStartup",
+      "label": "Always(LiveImpliesStartup) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 92,
+      "compileMs": 695,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "SucceededNotReady",
+      "label": "Always(SucceededNotReady) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 84,
+      "compileMs": 695,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "FailedNotReady",
+      "label": "Always(FailedNotReady) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 130,
+      "compileMs": 695,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "TerminatedNotReady",
+      "label": "Always(TerminatedNotReady) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 66,
+      "compileMs": 695,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "SigkillAfterGrace",
+      "label": "Always(SigkillAfterGrace) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 68,
+      "compileMs": 695,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "SigtermAfterPreStop",
+      "label": "Always(SigtermAfterPreStop) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 65,
+      "compileMs": 695,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "StageInRange",
+      "label": "Always(StageInRange) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 61,
+      "compileMs": 203,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "ObservedGenerationBound",
+      "label": "Always(ObservedGenerationBound) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 82,
+      "compileMs": 203,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "FinalizerKeepsObject",
+      "label": "Always(FinalizerKeepsObject) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 47,
+      "compileMs": 203,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "WorkerRequiresFinalizer",
+      "label": "Always(WorkerRequiresFinalizer) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 43,
+      "compileMs": 203,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "ReadyImpliesCaughtUp",
+      "label": "Always(ReadyImpliesCaughtUp) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 45,
+      "compileMs": 203,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "ReadyImpliesWorker",
+      "label": "Always(ReadyImpliesWorker) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 50,
+      "compileMs": 203,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "TerminatingHasDeletionTimestamp",
+      "label": "Always(TerminatingHasDeletionTimestamp) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 54,
+      "compileMs": 203,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "GoneIsClean",
+      "label": "Always(GoneIsClean) for 8 steps",
+      "depth": 8,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 82,
+      "compileMs": 203,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "StageInRange",
+      "label": "Always(StageInRange) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 134,
+      "compileMs": 252,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "PersistedIffStage",
+      "label": "Always(PersistedIffStage) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 205,
+      "compileMs": 252,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "PersistedHasGeneration",
+      "label": "Always(PersistedHasGeneration) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 124,
+      "compileMs": 252,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "PersistedHasResourceVersion",
+      "label": "Always(PersistedHasResourceVersion) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 131,
+      "compileMs": 252,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "GenerationTracksSpecWrites",
+      "label": "Always(GenerationTracksSpecWrites) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 173,
+      "compileMs": 252,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "ObservedGenerationBound",
+      "label": "Always(ObservedGenerationBound) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 193,
+      "compileMs": 252,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "RejectedNotPersisted",
+      "label": "Always(RejectedNotPersisted) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 324,
+      "compileMs": 252,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "UnpersistedHasNoGeneration",
+      "label": "Always(UnpersistedHasNoGeneration) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 133,
+      "compileMs": 252,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "ObservedGenerationBound",
+      "label": "Always(ObservedGenerationBound) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 313,
+      "compileMs": 389,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "LastResultInRange",
+      "label": "Always(LastResultInRange) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 194,
+      "compileMs": 389,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "BackoffAtLeastOne",
+      "label": "Always(BackoffAtLeastOne) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 161,
+      "compileMs": 389,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "ReadyNotDegraded",
+      "label": "Always(ReadyNotDegraded) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 149,
+      "compileMs": 389,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "ReadyImpliesCaughtUp",
+      "label": "Always(ReadyImpliesCaughtUp) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 140,
+      "compileMs": 389,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "ReadyImpliesStatusMatchesSpec",
+      "label": "Always(ReadyImpliesStatusMatchesSpec) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 175,
+      "compileMs": 389,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "ProcessingRequiresLeader",
+      "label": "Always(ProcessingRequiresLeader) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 98,
+      "compileMs": 389,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sFinalizers",
+      "verify": "FinalizerKeepsObject",
+      "label": "Always(FinalizerKeepsObject) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 52,
+      "compileMs": 63,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sFinalizers",
+      "verify": "ExternalRequiresFinalizer",
+      "label": "Always(ExternalRequiresFinalizer) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 42,
+      "compileMs": 63,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sFinalizers",
+      "verify": "ExternalRequiresObject",
+      "label": "Always(ExternalRequiresObject) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 106,
+      "compileMs": 63,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sFinalizers",
+      "verify": "DeletionImpliesExists",
+      "label": "Always(DeletionImpliesExists) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 57,
+      "compileMs": 63,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sFinalizers",
+      "verify": "GoneMeansClean",
+      "label": "Always(GoneMeansClean) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 60,
+      "compileMs": 63,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sGarbageCollection",
+      "verify": "PolicyInRange",
+      "label": "Always(PolicyInRange) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 90,
+      "compileMs": 158,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sGarbageCollection",
+      "verify": "DependentOwnerImpliesOwnerPresentOrBackground",
+      "label": "Always(DependentOwnerImpliesOwnerPresentOrBackground) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 101,
+      "compileMs": 158,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sGarbageCollection",
+      "verify": "ForegroundKeepsOwnerUntilDependentGone",
+      "label": "Always(ForegroundKeepsOwnerUntilDependentGone) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 45,
+      "compileMs": 158,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sGarbageCollection",
+      "verify": "ForegroundDeletingWhileFinalizer",
+      "label": "Always(ForegroundDeletingWhileFinalizer) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 51,
+      "compileMs": 158,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sGarbageCollection",
+      "verify": "OrphanClearsOwnerRef",
+      "label": "Always(OrphanClearsOwnerRef) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 57,
+      "compileMs": 158,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sGarbageCollection",
+      "verify": "DependentStartsOwned",
+      "label": "Always(DependentStartsOwned) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 52,
+      "compileMs": 158,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "PhaseInRange",
+      "label": "Always(PhaseInRange) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 204,
+      "compileMs": 1023,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "ContainerStateInRange",
+      "label": "Always(ContainerStateInRange) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 150,
+      "compileMs": 1023,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "RestartPolicyInRange",
+      "label": "Always(RestartPolicyInRange) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 124,
+      "compileMs": 1023,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "ReadyImpliesRunning",
+      "label": "Always(ReadyImpliesRunning) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 190,
+      "compileMs": 1023,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "ReadyImpliesContainerRunning",
+      "label": "Always(ReadyImpliesContainerRunning) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 209,
+      "compileMs": 1023,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "ReadyImpliesStartup",
+      "label": "Always(ReadyImpliesStartup) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 193,
+      "compileMs": 1023,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "LiveImpliesStartup",
+      "label": "Always(LiveImpliesStartup) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 155,
+      "compileMs": 1023,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "SucceededNotReady",
+      "label": "Always(SucceededNotReady) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 160,
+      "compileMs": 1023,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "FailedNotReady",
+      "label": "Always(FailedNotReady) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 216,
+      "compileMs": 1023,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "TerminatedNotReady",
+      "label": "Always(TerminatedNotReady) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 225,
+      "compileMs": 1023,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "SigkillAfterGrace",
+      "label": "Always(SigkillAfterGrace) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 165,
+      "compileMs": 1023,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "SigtermAfterPreStop",
+      "label": "Always(SigtermAfterPreStop) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 163,
+      "compileMs": 1023,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "StageInRange",
+      "label": "Always(StageInRange) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 143,
+      "compileMs": 402,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "ObservedGenerationBound",
+      "label": "Always(ObservedGenerationBound) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 257,
+      "compileMs": 402,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "FinalizerKeepsObject",
+      "label": "Always(FinalizerKeepsObject) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 123,
+      "compileMs": 402,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "WorkerRequiresFinalizer",
+      "label": "Always(WorkerRequiresFinalizer) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 98,
+      "compileMs": 402,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "ReadyImpliesCaughtUp",
+      "label": "Always(ReadyImpliesCaughtUp) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 150,
+      "compileMs": 402,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "ReadyImpliesWorker",
+      "label": "Always(ReadyImpliesWorker) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 151,
+      "compileMs": 402,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "TerminatingHasDeletionTimestamp",
+      "label": "Always(TerminatingHasDeletionTimestamp) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 129,
+      "compileMs": 402,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "GoneIsClean",
+      "label": "Always(GoneIsClean) for 15 steps",
+      "depth": 15,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 129,
+      "compileMs": 402,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "StageInRange",
+      "label": "Always(StageInRange) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 299,
+      "compileMs": 267,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "PersistedIffStage",
+      "label": "Always(PersistedIffStage) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 295,
+      "compileMs": 267,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "PersistedHasGeneration",
+      "label": "Always(PersistedHasGeneration) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 228,
+      "compileMs": 267,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "PersistedHasResourceVersion",
+      "label": "Always(PersistedHasResourceVersion) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 165,
+      "compileMs": 267,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "GenerationTracksSpecWrites",
+      "label": "Always(GenerationTracksSpecWrites) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 382,
+      "compileMs": 267,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "ObservedGenerationBound",
+      "label": "Always(ObservedGenerationBound) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 557,
+      "compileMs": 267,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "RejectedNotPersisted",
+      "label": "Always(RejectedNotPersisted) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 450,
+      "compileMs": 267,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "UnpersistedHasNoGeneration",
+      "label": "Always(UnpersistedHasNoGeneration) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 237,
+      "compileMs": 267,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "ObservedGenerationBound",
+      "label": "Always(ObservedGenerationBound) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 233,
+      "compileMs": 520,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "LastResultInRange",
+      "label": "Always(LastResultInRange) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 214,
+      "compileMs": 520,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "BackoffAtLeastOne",
+      "label": "Always(BackoffAtLeastOne) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 143,
+      "compileMs": 520,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "ReadyNotDegraded",
+      "label": "Always(ReadyNotDegraded) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 121,
+      "compileMs": 520,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "ReadyImpliesCaughtUp",
+      "label": "Always(ReadyImpliesCaughtUp) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 171,
+      "compileMs": 520,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "ReadyImpliesStatusMatchesSpec",
+      "label": "Always(ReadyImpliesStatusMatchesSpec) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 257,
+      "compileMs": 520,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "ProcessingRequiresLeader",
+      "label": "Always(ProcessingRequiresLeader) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 148,
+      "compileMs": 520,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sFinalizers",
+      "verify": "FinalizerKeepsObject",
+      "label": "Always(FinalizerKeepsObject) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 42,
+      "compileMs": 96,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sFinalizers",
+      "verify": "ExternalRequiresFinalizer",
+      "label": "Always(ExternalRequiresFinalizer) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 85,
+      "compileMs": 96,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sFinalizers",
+      "verify": "ExternalRequiresObject",
+      "label": "Always(ExternalRequiresObject) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 46,
+      "compileMs": 96,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sFinalizers",
+      "verify": "DeletionImpliesExists",
+      "label": "Always(DeletionImpliesExists) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 74,
+      "compileMs": 96,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sFinalizers",
+      "verify": "GoneMeansClean",
+      "label": "Always(GoneMeansClean) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 58,
+      "compileMs": 96,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sGarbageCollection",
+      "verify": "PolicyInRange",
+      "label": "Always(PolicyInRange) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 124,
+      "compileMs": 136,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sGarbageCollection",
+      "verify": "DependentOwnerImpliesOwnerPresentOrBackground",
+      "label": "Always(DependentOwnerImpliesOwnerPresentOrBackground) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 126,
+      "compileMs": 136,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sGarbageCollection",
+      "verify": "ForegroundKeepsOwnerUntilDependentGone",
+      "label": "Always(ForegroundKeepsOwnerUntilDependentGone) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 87,
+      "compileMs": 136,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sGarbageCollection",
+      "verify": "ForegroundDeletingWhileFinalizer",
+      "label": "Always(ForegroundDeletingWhileFinalizer) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 71,
+      "compileMs": 136,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sGarbageCollection",
+      "verify": "OrphanClearsOwnerRef",
+      "label": "Always(OrphanClearsOwnerRef) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 110,
+      "compileMs": 136,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sGarbageCollection",
+      "verify": "DependentStartsOwned",
+      "label": "Always(DependentStartsOwned) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 94,
+      "compileMs": 136,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "PhaseInRange",
+      "label": "Always(PhaseInRange) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 281,
+      "compileMs": 1584,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "ContainerStateInRange",
+      "label": "Always(ContainerStateInRange) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 212,
+      "compileMs": 1584,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "RestartPolicyInRange",
+      "label": "Always(RestartPolicyInRange) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 235,
+      "compileMs": 1584,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "ReadyImpliesRunning",
+      "label": "Always(ReadyImpliesRunning) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 233,
+      "compileMs": 1584,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "ReadyImpliesContainerRunning",
+      "label": "Always(ReadyImpliesContainerRunning) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 267,
+      "compileMs": 1584,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "ReadyImpliesStartup",
+      "label": "Always(ReadyImpliesStartup) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 150,
+      "compileMs": 1584,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "LiveImpliesStartup",
+      "label": "Always(LiveImpliesStartup) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 376,
+      "compileMs": 1584,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "SucceededNotReady",
+      "label": "Always(SucceededNotReady) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 204,
+      "compileMs": 1584,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "FailedNotReady",
+      "label": "Always(FailedNotReady) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 241,
+      "compileMs": 1584,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "TerminatedNotReady",
+      "label": "Always(TerminatedNotReady) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 223,
+      "compileMs": 1584,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "SigkillAfterGrace",
+      "label": "Always(SigkillAfterGrace) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 158,
+      "compileMs": 1584,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "SigtermAfterPreStop",
+      "label": "Always(SigtermAfterPreStop) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 237,
+      "compileMs": 1584,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "StageInRange",
+      "label": "Always(StageInRange) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 172,
+      "compileMs": 337,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "ObservedGenerationBound",
+      "label": "Always(ObservedGenerationBound) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 460,
+      "compileMs": 337,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "FinalizerKeepsObject",
+      "label": "Always(FinalizerKeepsObject) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 114,
+      "compileMs": 337,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "WorkerRequiresFinalizer",
+      "label": "Always(WorkerRequiresFinalizer) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 159,
+      "compileMs": 337,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "ReadyImpliesCaughtUp",
+      "label": "Always(ReadyImpliesCaughtUp) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 238,
+      "compileMs": 337,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "ReadyImpliesWorker",
+      "label": "Always(ReadyImpliesWorker) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 361,
+      "compileMs": 337,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "TerminatingHasDeletionTimestamp",
+      "label": "Always(TerminatingHasDeletionTimestamp) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 379,
+      "compileMs": 337,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "GoneIsClean",
+      "label": "Always(GoneIsClean) for 20 steps",
+      "depth": 20,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 193,
+      "compileMs": 337,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "StageInRange",
+      "label": "Always(StageInRange) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 217,
+      "compileMs": 315,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "PersistedIffStage",
+      "label": "Always(PersistedIffStage) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 465,
+      "compileMs": 315,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "PersistedHasGeneration",
+      "label": "Always(PersistedHasGeneration) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 291,
+      "compileMs": 315,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "PersistedHasResourceVersion",
+      "label": "Always(PersistedHasResourceVersion) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 355,
+      "compileMs": 315,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "GenerationTracksSpecWrites",
+      "label": "Always(GenerationTracksSpecWrites) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 607,
+      "compileMs": 315,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "ObservedGenerationBound",
+      "label": "Always(ObservedGenerationBound) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 997,
+      "compileMs": 315,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "RejectedNotPersisted",
+      "label": "Always(RejectedNotPersisted) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 960,
+      "compileMs": 315,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sApiObjectLifecycle",
+      "verify": "UnpersistedHasNoGeneration",
+      "label": "Always(UnpersistedHasNoGeneration) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 323,
+      "compileMs": 315,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "ObservedGenerationBound",
+      "label": "Always(ObservedGenerationBound) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 321,
+      "compileMs": 472,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "LastResultInRange",
+      "label": "Always(LastResultInRange) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 279,
+      "compileMs": 472,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "BackoffAtLeastOne",
+      "label": "Always(BackoffAtLeastOne) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 237,
+      "compileMs": 472,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "ReadyNotDegraded",
+      "label": "Always(ReadyNotDegraded) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 238,
+      "compileMs": 472,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "ReadyImpliesCaughtUp",
+      "label": "Always(ReadyImpliesCaughtUp) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 363,
+      "compileMs": 472,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "ReadyImpliesStatusMatchesSpec",
+      "label": "Always(ReadyImpliesStatusMatchesSpec) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 236,
+      "compileMs": 472,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sControllerReconcile",
+      "verify": "ProcessingRequiresLeader",
+      "label": "Always(ProcessingRequiresLeader) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 179,
+      "compileMs": 472,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sFinalizers",
+      "verify": "FinalizerKeepsObject",
+      "label": "Always(FinalizerKeepsObject) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 52,
+      "compileMs": 90,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sFinalizers",
+      "verify": "ExternalRequiresFinalizer",
+      "label": "Always(ExternalRequiresFinalizer) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 48,
+      "compileMs": 90,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sFinalizers",
+      "verify": "ExternalRequiresObject",
+      "label": "Always(ExternalRequiresObject) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 59,
+      "compileMs": 90,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sFinalizers",
+      "verify": "DeletionImpliesExists",
+      "label": "Always(DeletionImpliesExists) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 128,
+      "compileMs": 90,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sFinalizers",
+      "verify": "GoneMeansClean",
+      "label": "Always(GoneMeansClean) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 72,
+      "compileMs": 90,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sGarbageCollection",
+      "verify": "PolicyInRange",
+      "label": "Always(PolicyInRange) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 149,
+      "compileMs": 257,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sGarbageCollection",
+      "verify": "DependentOwnerImpliesOwnerPresentOrBackground",
+      "label": "Always(DependentOwnerImpliesOwnerPresentOrBackground) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 152,
+      "compileMs": 257,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sGarbageCollection",
+      "verify": "ForegroundKeepsOwnerUntilDependentGone",
+      "label": "Always(ForegroundKeepsOwnerUntilDependentGone) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 110,
+      "compileMs": 257,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sGarbageCollection",
+      "verify": "ForegroundDeletingWhileFinalizer",
+      "label": "Always(ForegroundDeletingWhileFinalizer) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 82,
+      "compileMs": 257,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sGarbageCollection",
+      "verify": "OrphanClearsOwnerRef",
+      "label": "Always(OrphanClearsOwnerRef) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 83,
+      "compileMs": 257,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sGarbageCollection",
+      "verify": "DependentStartsOwned",
+      "label": "Always(DependentStartsOwned) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 106,
+      "compileMs": 257,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "PhaseInRange",
+      "label": "Always(PhaseInRange) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 348,
+      "compileMs": 1832,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "ContainerStateInRange",
+      "label": "Always(ContainerStateInRange) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 284,
+      "compileMs": 1832,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "RestartPolicyInRange",
+      "label": "Always(RestartPolicyInRange) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 375,
+      "compileMs": 1832,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "ReadyImpliesRunning",
+      "label": "Always(ReadyImpliesRunning) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 394,
+      "compileMs": 1832,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "ReadyImpliesContainerRunning",
+      "label": "Always(ReadyImpliesContainerRunning) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 480,
+      "compileMs": 1832,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "ReadyImpliesStartup",
+      "label": "Always(ReadyImpliesStartup) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 189,
+      "compileMs": 1832,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "LiveImpliesStartup",
+      "label": "Always(LiveImpliesStartup) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 260,
+      "compileMs": 1832,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "SucceededNotReady",
+      "label": "Always(SucceededNotReady) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 336,
+      "compileMs": 1832,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "FailedNotReady",
+      "label": "Always(FailedNotReady) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 293,
+      "compileMs": 1832,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "TerminatedNotReady",
+      "label": "Always(TerminatedNotReady) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 310,
+      "compileMs": 1832,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "SigkillAfterGrace",
+      "label": "Always(SigkillAfterGrace) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 291,
+      "compileMs": 1832,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sPodLifecycle",
+      "verify": "SigtermAfterPreStop",
+      "label": "Always(SigtermAfterPreStop) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 213,
+      "compileMs": 1832,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "StageInRange",
+      "label": "Always(StageInRange) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 277,
+      "compileMs": 589,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "ObservedGenerationBound",
+      "label": "Always(ObservedGenerationBound) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 664,
+      "compileMs": 589,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "FinalizerKeepsObject",
+      "label": "Always(FinalizerKeepsObject) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 180,
+      "compileMs": 589,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "WorkerRequiresFinalizer",
+      "label": "Always(WorkerRequiresFinalizer) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 157,
+      "compileMs": 589,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "ReadyImpliesCaughtUp",
+      "label": "Always(ReadyImpliesCaughtUp) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 371,
+      "compileMs": 589,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "ReadyImpliesWorker",
+      "label": "Always(ReadyImpliesWorker) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 313,
+      "compileMs": 589,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "TerminatingHasDeletionTimestamp",
+      "label": "Always(TerminatingHasDeletionTimestamp) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 353,
+      "compileMs": 589,
+      "counterexample": null
+    },
+    {
+      "spec": "K8sWorkOrderOperator",
+      "verify": "GoneIsClean",
+      "label": "Always(GoneIsClean) for 25 steps",
+      "depth": 25,
+      "status": "PASS",
+      "expect": "unsat",
+      "got": "unsat",
+      "z3Ms": 473,
+      "compileMs": 589,
+      "counterexample": null
+    }
+  ],
+  "recommendations": {
+    "K8sApiObjectLifecycle": {
+      "StageInRange": {
+        "recommended": 8,
+        "reason": "control diameter 4 and deepest milestone 6; depth 8 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 15 took 1.4x the Z3 time of depth 8.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 6,
+        "diameter": 4,
+        "times": {
+          "8": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "StageInRange",
+            "label": "Always(StageInRange) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 99,
+            "compileMs": 270,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "StageInRange",
+            "label": "Always(StageInRange) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 134,
+            "compileMs": 252,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "StageInRange",
+            "label": "Always(StageInRange) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 299,
+            "compileMs": 267,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "StageInRange",
+            "label": "Always(StageInRange) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 217,
+            "compileMs": 315,
+            "counterexample": null
+          }
+        }
+      },
+      "PersistedIffStage": {
+        "recommended": 8,
+        "reason": "control diameter 4 and deepest milestone 6; depth 8 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 15 took 3.3x the Z3 time of depth 8.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 6,
+        "diameter": 4,
+        "times": {
+          "8": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "PersistedIffStage",
+            "label": "Always(PersistedIffStage) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 63,
+            "compileMs": 270,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "PersistedIffStage",
+            "label": "Always(PersistedIffStage) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 205,
+            "compileMs": 252,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "PersistedIffStage",
+            "label": "Always(PersistedIffStage) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 295,
+            "compileMs": 267,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "PersistedIffStage",
+            "label": "Always(PersistedIffStage) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 465,
+            "compileMs": 315,
+            "counterexample": null
+          }
+        }
+      },
+      "PersistedHasGeneration": {
+        "recommended": 8,
+        "reason": "passes at depth 8; the invariant mentions unbounded counters (generation), so no finite depth is complete. Depth 8 covers the deepest measured milestone (6) and control diameter 4. Depth 15 took 2.3x the Z3 time of depth 8.",
+        "mentionsUnbounded": true,
+        "deepestMilestone": 6,
+        "diameter": 4,
+        "times": {
+          "8": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "PersistedHasGeneration",
+            "label": "Always(PersistedHasGeneration) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 53,
+            "compileMs": 270,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "PersistedHasGeneration",
+            "label": "Always(PersistedHasGeneration) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 124,
+            "compileMs": 252,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "PersistedHasGeneration",
+            "label": "Always(PersistedHasGeneration) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 228,
+            "compileMs": 267,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "PersistedHasGeneration",
+            "label": "Always(PersistedHasGeneration) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 291,
+            "compileMs": 315,
+            "counterexample": null
+          }
+        }
+      },
+      "PersistedHasResourceVersion": {
+        "recommended": 8,
+        "reason": "passes at depth 8; the invariant mentions unbounded counters (resourceVersion), so no finite depth is complete. Depth 8 covers the deepest measured milestone (6) and control diameter 4. Depth 15 took 2.2x the Z3 time of depth 8.",
+        "mentionsUnbounded": true,
+        "deepestMilestone": 6,
+        "diameter": 4,
+        "times": {
+          "8": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "PersistedHasResourceVersion",
+            "label": "Always(PersistedHasResourceVersion) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 60,
+            "compileMs": 270,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "PersistedHasResourceVersion",
+            "label": "Always(PersistedHasResourceVersion) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 131,
+            "compileMs": 252,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "PersistedHasResourceVersion",
+            "label": "Always(PersistedHasResourceVersion) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 165,
+            "compileMs": 267,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "PersistedHasResourceVersion",
+            "label": "Always(PersistedHasResourceVersion) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 355,
+            "compileMs": 315,
+            "counterexample": null
+          }
+        }
+      },
+      "GenerationTracksSpecWrites": {
+        "recommended": 8,
+        "reason": "passes at depth 8; the invariant mentions unbounded counters (generation, specWrites), so no finite depth is complete. Depth 8 covers the deepest measured milestone (6) and control diameter 4. Depth 15 took 2.4x the Z3 time of depth 8.",
+        "mentionsUnbounded": true,
+        "deepestMilestone": 6,
+        "diameter": 4,
+        "times": {
+          "8": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "GenerationTracksSpecWrites",
+            "label": "Always(GenerationTracksSpecWrites) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 72,
+            "compileMs": 270,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "GenerationTracksSpecWrites",
+            "label": "Always(GenerationTracksSpecWrites) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 173,
+            "compileMs": 252,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "GenerationTracksSpecWrites",
+            "label": "Always(GenerationTracksSpecWrites) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 382,
+            "compileMs": 267,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "GenerationTracksSpecWrites",
+            "label": "Always(GenerationTracksSpecWrites) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 607,
+            "compileMs": 315,
+            "counterexample": null
+          }
+        }
+      },
+      "ObservedGenerationBound": {
+        "recommended": 8,
+        "reason": "passes at depth 8; the invariant mentions unbounded counters (generation, observedGeneration), so no finite depth is complete. Depth 8 covers the deepest measured milestone (6) and control diameter 4. Depth 15 took 2.2x the Z3 time of depth 8.",
+        "mentionsUnbounded": true,
+        "deepestMilestone": 6,
+        "diameter": 4,
+        "times": {
+          "8": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "ObservedGenerationBound",
+            "label": "Always(ObservedGenerationBound) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 87,
+            "compileMs": 270,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "ObservedGenerationBound",
+            "label": "Always(ObservedGenerationBound) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 193,
+            "compileMs": 252,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "ObservedGenerationBound",
+            "label": "Always(ObservedGenerationBound) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 557,
+            "compileMs": 267,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "ObservedGenerationBound",
+            "label": "Always(ObservedGenerationBound) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 997,
+            "compileMs": 315,
+            "counterexample": null
+          }
+        }
+      },
+      "RejectedNotPersisted": {
+        "recommended": 8,
+        "reason": "control diameter 4 and deepest milestone 6; depth 8 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 15 took 4.4x the Z3 time of depth 8.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 6,
+        "diameter": 4,
+        "times": {
+          "8": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "RejectedNotPersisted",
+            "label": "Always(RejectedNotPersisted) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 73,
+            "compileMs": 270,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "RejectedNotPersisted",
+            "label": "Always(RejectedNotPersisted) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 324,
+            "compileMs": 252,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "RejectedNotPersisted",
+            "label": "Always(RejectedNotPersisted) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 450,
+            "compileMs": 267,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "RejectedNotPersisted",
+            "label": "Always(RejectedNotPersisted) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 960,
+            "compileMs": 315,
+            "counterexample": null
+          }
+        }
+      },
+      "UnpersistedHasNoGeneration": {
+        "recommended": 8,
+        "reason": "passes at depth 8; the invariant mentions unbounded counters (generation), so no finite depth is complete. Depth 8 covers the deepest measured milestone (6) and control diameter 4. Depth 15 took 1.8x the Z3 time of depth 8.",
+        "mentionsUnbounded": true,
+        "deepestMilestone": 6,
+        "diameter": 4,
+        "times": {
+          "8": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "UnpersistedHasNoGeneration",
+            "label": "Always(UnpersistedHasNoGeneration) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 74,
+            "compileMs": 270,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "UnpersistedHasNoGeneration",
+            "label": "Always(UnpersistedHasNoGeneration) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 133,
+            "compileMs": 252,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "UnpersistedHasNoGeneration",
+            "label": "Always(UnpersistedHasNoGeneration) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 237,
+            "compileMs": 267,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sApiObjectLifecycle",
+            "verify": "UnpersistedHasNoGeneration",
+            "label": "Always(UnpersistedHasNoGeneration) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 323,
+            "compileMs": 315,
+            "counterexample": null
+          }
+        }
+      }
+    },
+    "K8sControllerReconcile": {
+      "ObservedGenerationBound": {
+        "recommended": 15,
+        "reason": "passes at depth 15; the invariant mentions unbounded counters (cacheGeneration, observedGeneration), so no finite depth is complete. Depth 15 covers the deepest measured milestone (5) and control diameter 9. Depth 8 is below the completeness lower bound (9). Depth 20 took 0.7x the Z3 time of depth 15.",
+        "mentionsUnbounded": true,
+        "deepestMilestone": 5,
+        "diameter": 9,
+        "times": {
+          "8": {
+            "spec": "K8sControllerReconcile",
+            "verify": "ObservedGenerationBound",
+            "label": "Always(ObservedGenerationBound) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 118,
+            "compileMs": 223,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sControllerReconcile",
+            "verify": "ObservedGenerationBound",
+            "label": "Always(ObservedGenerationBound) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 313,
+            "compileMs": 389,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sControllerReconcile",
+            "verify": "ObservedGenerationBound",
+            "label": "Always(ObservedGenerationBound) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 233,
+            "compileMs": 520,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sControllerReconcile",
+            "verify": "ObservedGenerationBound",
+            "label": "Always(ObservedGenerationBound) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 321,
+            "compileMs": 472,
+            "counterexample": null
+          }
+        }
+      },
+      "LastResultInRange": {
+        "recommended": 15,
+        "reason": "control diameter 9 and deepest milestone 5; depth 15 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 8 is below the completeness lower bound (9). Depth 20 took 1.1x the Z3 time of depth 15.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 5,
+        "diameter": 9,
+        "times": {
+          "8": {
+            "spec": "K8sControllerReconcile",
+            "verify": "LastResultInRange",
+            "label": "Always(LastResultInRange) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 108,
+            "compileMs": 223,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sControllerReconcile",
+            "verify": "LastResultInRange",
+            "label": "Always(LastResultInRange) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 194,
+            "compileMs": 389,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sControllerReconcile",
+            "verify": "LastResultInRange",
+            "label": "Always(LastResultInRange) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 214,
+            "compileMs": 520,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sControllerReconcile",
+            "verify": "LastResultInRange",
+            "label": "Always(LastResultInRange) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 279,
+            "compileMs": 472,
+            "counterexample": null
+          }
+        }
+      },
+      "BackoffAtLeastOne": {
+        "recommended": 15,
+        "reason": "passes at depth 15; the invariant mentions unbounded counters (backoff), so no finite depth is complete. Depth 15 covers the deepest measured milestone (5) and control diameter 9. Depth 8 is below the completeness lower bound (9). Depth 20 took 0.9x the Z3 time of depth 15.",
+        "mentionsUnbounded": true,
+        "deepestMilestone": 5,
+        "diameter": 9,
+        "times": {
+          "8": {
+            "spec": "K8sControllerReconcile",
+            "verify": "BackoffAtLeastOne",
+            "label": "Always(BackoffAtLeastOne) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 87,
+            "compileMs": 223,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sControllerReconcile",
+            "verify": "BackoffAtLeastOne",
+            "label": "Always(BackoffAtLeastOne) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 161,
+            "compileMs": 389,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sControllerReconcile",
+            "verify": "BackoffAtLeastOne",
+            "label": "Always(BackoffAtLeastOne) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 143,
+            "compileMs": 520,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sControllerReconcile",
+            "verify": "BackoffAtLeastOne",
+            "label": "Always(BackoffAtLeastOne) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 237,
+            "compileMs": 472,
+            "counterexample": null
+          }
+        }
+      },
+      "ReadyNotDegraded": {
+        "recommended": 15,
+        "reason": "control diameter 9 and deepest milestone 5; depth 15 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 8 is below the completeness lower bound (9). Depth 20 took 0.8x the Z3 time of depth 15.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 5,
+        "diameter": 9,
+        "times": {
+          "8": {
+            "spec": "K8sControllerReconcile",
+            "verify": "ReadyNotDegraded",
+            "label": "Always(ReadyNotDegraded) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 82,
+            "compileMs": 223,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sControllerReconcile",
+            "verify": "ReadyNotDegraded",
+            "label": "Always(ReadyNotDegraded) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 149,
+            "compileMs": 389,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sControllerReconcile",
+            "verify": "ReadyNotDegraded",
+            "label": "Always(ReadyNotDegraded) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 121,
+            "compileMs": 520,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sControllerReconcile",
+            "verify": "ReadyNotDegraded",
+            "label": "Always(ReadyNotDegraded) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 238,
+            "compileMs": 472,
+            "counterexample": null
+          }
+        }
+      },
+      "ReadyImpliesCaughtUp": {
+        "recommended": 15,
+        "reason": "passes at depth 15; the invariant mentions unbounded counters (cacheGeneration, observedGeneration), so no finite depth is complete. Depth 15 covers the deepest measured milestone (5) and control diameter 9. Depth 8 is below the completeness lower bound (9). Depth 20 took 1.2x the Z3 time of depth 15.",
+        "mentionsUnbounded": true,
+        "deepestMilestone": 5,
+        "diameter": 9,
+        "times": {
+          "8": {
+            "spec": "K8sControllerReconcile",
+            "verify": "ReadyImpliesCaughtUp",
+            "label": "Always(ReadyImpliesCaughtUp) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 84,
+            "compileMs": 223,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sControllerReconcile",
+            "verify": "ReadyImpliesCaughtUp",
+            "label": "Always(ReadyImpliesCaughtUp) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 140,
+            "compileMs": 389,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sControllerReconcile",
+            "verify": "ReadyImpliesCaughtUp",
+            "label": "Always(ReadyImpliesCaughtUp) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 171,
+            "compileMs": 520,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sControllerReconcile",
+            "verify": "ReadyImpliesCaughtUp",
+            "label": "Always(ReadyImpliesCaughtUp) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 363,
+            "compileMs": 472,
+            "counterexample": null
+          }
+        }
+      },
+      "ReadyImpliesStatusMatchesSpec": {
+        "recommended": 15,
+        "reason": "passes at depth 15; the invariant mentions unbounded counters (cacheSpec, cacheStatus), so no finite depth is complete. Depth 15 covers the deepest measured milestone (5) and control diameter 9. Depth 8 is below the completeness lower bound (9). Depth 20 took 1.5x the Z3 time of depth 15.",
+        "mentionsUnbounded": true,
+        "deepestMilestone": 5,
+        "diameter": 9,
+        "times": {
+          "8": {
+            "spec": "K8sControllerReconcile",
+            "verify": "ReadyImpliesStatusMatchesSpec",
+            "label": "Always(ReadyImpliesStatusMatchesSpec) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 107,
+            "compileMs": 223,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sControllerReconcile",
+            "verify": "ReadyImpliesStatusMatchesSpec",
+            "label": "Always(ReadyImpliesStatusMatchesSpec) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 175,
+            "compileMs": 389,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sControllerReconcile",
+            "verify": "ReadyImpliesStatusMatchesSpec",
+            "label": "Always(ReadyImpliesStatusMatchesSpec) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 257,
+            "compileMs": 520,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sControllerReconcile",
+            "verify": "ReadyImpliesStatusMatchesSpec",
+            "label": "Always(ReadyImpliesStatusMatchesSpec) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 236,
+            "compileMs": 472,
+            "counterexample": null
+          }
+        }
+      },
+      "ProcessingRequiresLeader": {
+        "recommended": 15,
+        "reason": "control diameter 9 and deepest milestone 5; depth 15 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 8 is below the completeness lower bound (9). Depth 20 took 1.5x the Z3 time of depth 15.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 5,
+        "diameter": 9,
+        "times": {
+          "8": {
+            "spec": "K8sControllerReconcile",
+            "verify": "ProcessingRequiresLeader",
+            "label": "Always(ProcessingRequiresLeader) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 62,
+            "compileMs": 223,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sControllerReconcile",
+            "verify": "ProcessingRequiresLeader",
+            "label": "Always(ProcessingRequiresLeader) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 98,
+            "compileMs": 389,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sControllerReconcile",
+            "verify": "ProcessingRequiresLeader",
+            "label": "Always(ProcessingRequiresLeader) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 148,
+            "compileMs": 520,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sControllerReconcile",
+            "verify": "ProcessingRequiresLeader",
+            "label": "Always(ProcessingRequiresLeader) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 179,
+            "compileMs": 472,
+            "counterexample": null
+          }
+        }
+      }
+    },
+    "K8sFinalizers": {
+      "FinalizerKeepsObject": {
+        "recommended": 8,
+        "reason": "diameter 4 and deepest milestone 7; depth 8 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 15 took 0.9x the Z3 time of depth 8.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 7,
+        "diameter": 4,
+        "times": {
+          "8": {
+            "spec": "K8sFinalizers",
+            "verify": "FinalizerKeepsObject",
+            "label": "Always(FinalizerKeepsObject) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 58,
+            "compileMs": 47,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sFinalizers",
+            "verify": "FinalizerKeepsObject",
+            "label": "Always(FinalizerKeepsObject) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 52,
+            "compileMs": 63,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sFinalizers",
+            "verify": "FinalizerKeepsObject",
+            "label": "Always(FinalizerKeepsObject) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 42,
+            "compileMs": 96,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sFinalizers",
+            "verify": "FinalizerKeepsObject",
+            "label": "Always(FinalizerKeepsObject) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 52,
+            "compileMs": 90,
+            "counterexample": null
+          }
+        }
+      },
+      "ExternalRequiresFinalizer": {
+        "recommended": 8,
+        "reason": "diameter 4 and deepest milestone 7; depth 8 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 15 took 1.1x the Z3 time of depth 8.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 7,
+        "diameter": 4,
+        "times": {
+          "8": {
+            "spec": "K8sFinalizers",
+            "verify": "ExternalRequiresFinalizer",
+            "label": "Always(ExternalRequiresFinalizer) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 40,
+            "compileMs": 47,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sFinalizers",
+            "verify": "ExternalRequiresFinalizer",
+            "label": "Always(ExternalRequiresFinalizer) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 42,
+            "compileMs": 63,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sFinalizers",
+            "verify": "ExternalRequiresFinalizer",
+            "label": "Always(ExternalRequiresFinalizer) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 85,
+            "compileMs": 96,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sFinalizers",
+            "verify": "ExternalRequiresFinalizer",
+            "label": "Always(ExternalRequiresFinalizer) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 48,
+            "compileMs": 90,
+            "counterexample": null
+          }
+        }
+      },
+      "ExternalRequiresObject": {
+        "recommended": 8,
+        "reason": "diameter 4 and deepest milestone 7; depth 8 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 15 took 2.3x the Z3 time of depth 8.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 7,
+        "diameter": 4,
+        "times": {
+          "8": {
+            "spec": "K8sFinalizers",
+            "verify": "ExternalRequiresObject",
+            "label": "Always(ExternalRequiresObject) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 47,
+            "compileMs": 47,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sFinalizers",
+            "verify": "ExternalRequiresObject",
+            "label": "Always(ExternalRequiresObject) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 106,
+            "compileMs": 63,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sFinalizers",
+            "verify": "ExternalRequiresObject",
+            "label": "Always(ExternalRequiresObject) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 46,
+            "compileMs": 96,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sFinalizers",
+            "verify": "ExternalRequiresObject",
+            "label": "Always(ExternalRequiresObject) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 59,
+            "compileMs": 90,
+            "counterexample": null
+          }
+        }
+      },
+      "DeletionImpliesExists": {
+        "recommended": 8,
+        "reason": "diameter 4 and deepest milestone 7; depth 8 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 15 took 1.7x the Z3 time of depth 8.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 7,
+        "diameter": 4,
+        "times": {
+          "8": {
+            "spec": "K8sFinalizers",
+            "verify": "DeletionImpliesExists",
+            "label": "Always(DeletionImpliesExists) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 34,
+            "compileMs": 47,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sFinalizers",
+            "verify": "DeletionImpliesExists",
+            "label": "Always(DeletionImpliesExists) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 57,
+            "compileMs": 63,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sFinalizers",
+            "verify": "DeletionImpliesExists",
+            "label": "Always(DeletionImpliesExists) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 74,
+            "compileMs": 96,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sFinalizers",
+            "verify": "DeletionImpliesExists",
+            "label": "Always(DeletionImpliesExists) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 128,
+            "compileMs": 90,
+            "counterexample": null
+          }
+        }
+      },
+      "GoneMeansClean": {
+        "recommended": 8,
+        "reason": "diameter 4 and deepest milestone 7; depth 8 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 15 took 1.3x the Z3 time of depth 8.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 7,
+        "diameter": 4,
+        "times": {
+          "8": {
+            "spec": "K8sFinalizers",
+            "verify": "GoneMeansClean",
+            "label": "Always(GoneMeansClean) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 47,
+            "compileMs": 47,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sFinalizers",
+            "verify": "GoneMeansClean",
+            "label": "Always(GoneMeansClean) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 60,
+            "compileMs": 63,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sFinalizers",
+            "verify": "GoneMeansClean",
+            "label": "Always(GoneMeansClean) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 58,
+            "compileMs": 96,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sFinalizers",
+            "verify": "GoneMeansClean",
+            "label": "Always(GoneMeansClean) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 72,
+            "compileMs": 90,
+            "counterexample": null
+          }
+        }
+      }
+    },
+    "K8sGarbageCollection": {
+      "PolicyInRange": {
+        "recommended": 8,
+        "reason": "diameter 4 and deepest milestone 4; depth 8 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 15 took 0.7x the Z3 time of depth 8.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 4,
+        "diameter": 4,
+        "times": {
+          "8": {
+            "spec": "K8sGarbageCollection",
+            "verify": "PolicyInRange",
+            "label": "Always(PolicyInRange) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 125,
+            "compileMs": 184,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sGarbageCollection",
+            "verify": "PolicyInRange",
+            "label": "Always(PolicyInRange) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 90,
+            "compileMs": 158,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sGarbageCollection",
+            "verify": "PolicyInRange",
+            "label": "Always(PolicyInRange) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 124,
+            "compileMs": 136,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sGarbageCollection",
+            "verify": "PolicyInRange",
+            "label": "Always(PolicyInRange) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 149,
+            "compileMs": 257,
+            "counterexample": null
+          }
+        }
+      },
+      "DependentOwnerImpliesOwnerPresentOrBackground": {
+        "recommended": 8,
+        "reason": "diameter 4 and deepest milestone 4; depth 8 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 15 took 1.4x the Z3 time of depth 8.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 4,
+        "diameter": 4,
+        "times": {
+          "8": {
+            "spec": "K8sGarbageCollection",
+            "verify": "DependentOwnerImpliesOwnerPresentOrBackground",
+            "label": "Always(DependentOwnerImpliesOwnerPresentOrBackground) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 70,
+            "compileMs": 184,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sGarbageCollection",
+            "verify": "DependentOwnerImpliesOwnerPresentOrBackground",
+            "label": "Always(DependentOwnerImpliesOwnerPresentOrBackground) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 101,
+            "compileMs": 158,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sGarbageCollection",
+            "verify": "DependentOwnerImpliesOwnerPresentOrBackground",
+            "label": "Always(DependentOwnerImpliesOwnerPresentOrBackground) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 126,
+            "compileMs": 136,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sGarbageCollection",
+            "verify": "DependentOwnerImpliesOwnerPresentOrBackground",
+            "label": "Always(DependentOwnerImpliesOwnerPresentOrBackground) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 152,
+            "compileMs": 257,
+            "counterexample": null
+          }
+        }
+      },
+      "ForegroundKeepsOwnerUntilDependentGone": {
+        "recommended": 8,
+        "reason": "diameter 4 and deepest milestone 4; depth 8 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 15 took 1.2x the Z3 time of depth 8.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 4,
+        "diameter": 4,
+        "times": {
+          "8": {
+            "spec": "K8sGarbageCollection",
+            "verify": "ForegroundKeepsOwnerUntilDependentGone",
+            "label": "Always(ForegroundKeepsOwnerUntilDependentGone) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 38,
+            "compileMs": 184,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sGarbageCollection",
+            "verify": "ForegroundKeepsOwnerUntilDependentGone",
+            "label": "Always(ForegroundKeepsOwnerUntilDependentGone) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 45,
+            "compileMs": 158,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sGarbageCollection",
+            "verify": "ForegroundKeepsOwnerUntilDependentGone",
+            "label": "Always(ForegroundKeepsOwnerUntilDependentGone) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 87,
+            "compileMs": 136,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sGarbageCollection",
+            "verify": "ForegroundKeepsOwnerUntilDependentGone",
+            "label": "Always(ForegroundKeepsOwnerUntilDependentGone) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 110,
+            "compileMs": 257,
+            "counterexample": null
+          }
+        }
+      },
+      "ForegroundDeletingWhileFinalizer": {
+        "recommended": 8,
+        "reason": "diameter 4 and deepest milestone 4; depth 8 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 15 took 1.4x the Z3 time of depth 8.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 4,
+        "diameter": 4,
+        "times": {
+          "8": {
+            "spec": "K8sGarbageCollection",
+            "verify": "ForegroundDeletingWhileFinalizer",
+            "label": "Always(ForegroundDeletingWhileFinalizer) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 37,
+            "compileMs": 184,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sGarbageCollection",
+            "verify": "ForegroundDeletingWhileFinalizer",
+            "label": "Always(ForegroundDeletingWhileFinalizer) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 51,
+            "compileMs": 158,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sGarbageCollection",
+            "verify": "ForegroundDeletingWhileFinalizer",
+            "label": "Always(ForegroundDeletingWhileFinalizer) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 71,
+            "compileMs": 136,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sGarbageCollection",
+            "verify": "ForegroundDeletingWhileFinalizer",
+            "label": "Always(ForegroundDeletingWhileFinalizer) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 82,
+            "compileMs": 257,
+            "counterexample": null
+          }
+        }
+      },
+      "OrphanClearsOwnerRef": {
+        "recommended": 8,
+        "reason": "diameter 4 and deepest milestone 4; depth 8 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 15 took 0.5x the Z3 time of depth 8.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 4,
+        "diameter": 4,
+        "times": {
+          "8": {
+            "spec": "K8sGarbageCollection",
+            "verify": "OrphanClearsOwnerRef",
+            "label": "Always(OrphanClearsOwnerRef) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 124,
+            "compileMs": 184,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sGarbageCollection",
+            "verify": "OrphanClearsOwnerRef",
+            "label": "Always(OrphanClearsOwnerRef) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 57,
+            "compileMs": 158,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sGarbageCollection",
+            "verify": "OrphanClearsOwnerRef",
+            "label": "Always(OrphanClearsOwnerRef) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 110,
+            "compileMs": 136,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sGarbageCollection",
+            "verify": "OrphanClearsOwnerRef",
+            "label": "Always(OrphanClearsOwnerRef) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 83,
+            "compileMs": 257,
+            "counterexample": null
+          }
+        }
+      },
+      "DependentStartsOwned": {
+        "recommended": 8,
+        "reason": "diameter 4 and deepest milestone 4; depth 8 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 15 took 0.7x the Z3 time of depth 8.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 4,
+        "diameter": 4,
+        "times": {
+          "8": {
+            "spec": "K8sGarbageCollection",
+            "verify": "DependentStartsOwned",
+            "label": "Always(DependentStartsOwned) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 73,
+            "compileMs": 184,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sGarbageCollection",
+            "verify": "DependentStartsOwned",
+            "label": "Always(DependentStartsOwned) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 52,
+            "compileMs": 158,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sGarbageCollection",
+            "verify": "DependentStartsOwned",
+            "label": "Always(DependentStartsOwned) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 94,
+            "compileMs": 136,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sGarbageCollection",
+            "verify": "DependentStartsOwned",
+            "label": "Always(DependentStartsOwned) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 106,
+            "compileMs": 257,
+            "counterexample": null
+          }
+        }
+      }
+    },
+    "K8sPodLifecycle": {
+      "PhaseInRange": {
+        "recommended": 15,
+        "reason": "control diameter 12 and deepest milestone 8; depth 15 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 8 is below the completeness lower bound (12). Depth 20 took 1.4x the Z3 time of depth 15.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 8,
+        "diameter": 12,
+        "times": {
+          "8": {
+            "spec": "K8sPodLifecycle",
+            "verify": "PhaseInRange",
+            "label": "Always(PhaseInRange) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 142,
+            "compileMs": 695,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sPodLifecycle",
+            "verify": "PhaseInRange",
+            "label": "Always(PhaseInRange) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 204,
+            "compileMs": 1023,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sPodLifecycle",
+            "verify": "PhaseInRange",
+            "label": "Always(PhaseInRange) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 281,
+            "compileMs": 1584,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sPodLifecycle",
+            "verify": "PhaseInRange",
+            "label": "Always(PhaseInRange) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 348,
+            "compileMs": 1832,
+            "counterexample": null
+          }
+        }
+      },
+      "ContainerStateInRange": {
+        "recommended": 15,
+        "reason": "control diameter 12 and deepest milestone 8; depth 15 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 8 is below the completeness lower bound (12). Depth 20 took 1.4x the Z3 time of depth 15.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 8,
+        "diameter": 12,
+        "times": {
+          "8": {
+            "spec": "K8sPodLifecycle",
+            "verify": "ContainerStateInRange",
+            "label": "Always(ContainerStateInRange) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 116,
+            "compileMs": 695,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sPodLifecycle",
+            "verify": "ContainerStateInRange",
+            "label": "Always(ContainerStateInRange) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 150,
+            "compileMs": 1023,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sPodLifecycle",
+            "verify": "ContainerStateInRange",
+            "label": "Always(ContainerStateInRange) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 212,
+            "compileMs": 1584,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sPodLifecycle",
+            "verify": "ContainerStateInRange",
+            "label": "Always(ContainerStateInRange) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 284,
+            "compileMs": 1832,
+            "counterexample": null
+          }
+        }
+      },
+      "RestartPolicyInRange": {
+        "recommended": 15,
+        "reason": "control diameter 12 and deepest milestone 8; depth 15 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 8 is below the completeness lower bound (12). Depth 20 took 1.9x the Z3 time of depth 15.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 8,
+        "diameter": 12,
+        "times": {
+          "8": {
+            "spec": "K8sPodLifecycle",
+            "verify": "RestartPolicyInRange",
+            "label": "Always(RestartPolicyInRange) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 73,
+            "compileMs": 695,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sPodLifecycle",
+            "verify": "RestartPolicyInRange",
+            "label": "Always(RestartPolicyInRange) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 124,
+            "compileMs": 1023,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sPodLifecycle",
+            "verify": "RestartPolicyInRange",
+            "label": "Always(RestartPolicyInRange) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 235,
+            "compileMs": 1584,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sPodLifecycle",
+            "verify": "RestartPolicyInRange",
+            "label": "Always(RestartPolicyInRange) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 375,
+            "compileMs": 1832,
+            "counterexample": null
+          }
+        }
+      },
+      "ReadyImpliesRunning": {
+        "recommended": 15,
+        "reason": "control diameter 12 and deepest milestone 8; depth 15 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 8 is below the completeness lower bound (12). Depth 20 took 1.2x the Z3 time of depth 15.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 8,
+        "diameter": 12,
+        "times": {
+          "8": {
+            "spec": "K8sPodLifecycle",
+            "verify": "ReadyImpliesRunning",
+            "label": "Always(ReadyImpliesRunning) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 96,
+            "compileMs": 695,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sPodLifecycle",
+            "verify": "ReadyImpliesRunning",
+            "label": "Always(ReadyImpliesRunning) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 190,
+            "compileMs": 1023,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sPodLifecycle",
+            "verify": "ReadyImpliesRunning",
+            "label": "Always(ReadyImpliesRunning) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 233,
+            "compileMs": 1584,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sPodLifecycle",
+            "verify": "ReadyImpliesRunning",
+            "label": "Always(ReadyImpliesRunning) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 394,
+            "compileMs": 1832,
+            "counterexample": null
+          }
+        }
+      },
+      "ReadyImpliesContainerRunning": {
+        "recommended": 15,
+        "reason": "control diameter 12 and deepest milestone 8; depth 15 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 8 is below the completeness lower bound (12). Depth 20 took 1.3x the Z3 time of depth 15.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 8,
+        "diameter": 12,
+        "times": {
+          "8": {
+            "spec": "K8sPodLifecycle",
+            "verify": "ReadyImpliesContainerRunning",
+            "label": "Always(ReadyImpliesContainerRunning) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 118,
+            "compileMs": 695,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sPodLifecycle",
+            "verify": "ReadyImpliesContainerRunning",
+            "label": "Always(ReadyImpliesContainerRunning) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 209,
+            "compileMs": 1023,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sPodLifecycle",
+            "verify": "ReadyImpliesContainerRunning",
+            "label": "Always(ReadyImpliesContainerRunning) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 267,
+            "compileMs": 1584,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sPodLifecycle",
+            "verify": "ReadyImpliesContainerRunning",
+            "label": "Always(ReadyImpliesContainerRunning) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 480,
+            "compileMs": 1832,
+            "counterexample": null
+          }
+        }
+      },
+      "ReadyImpliesStartup": {
+        "recommended": 15,
+        "reason": "control diameter 12 and deepest milestone 8; depth 15 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 8 is below the completeness lower bound (12). Depth 20 took 0.8x the Z3 time of depth 15.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 8,
+        "diameter": 12,
+        "times": {
+          "8": {
+            "spec": "K8sPodLifecycle",
+            "verify": "ReadyImpliesStartup",
+            "label": "Always(ReadyImpliesStartup) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 105,
+            "compileMs": 695,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sPodLifecycle",
+            "verify": "ReadyImpliesStartup",
+            "label": "Always(ReadyImpliesStartup) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 193,
+            "compileMs": 1023,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sPodLifecycle",
+            "verify": "ReadyImpliesStartup",
+            "label": "Always(ReadyImpliesStartup) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 150,
+            "compileMs": 1584,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sPodLifecycle",
+            "verify": "ReadyImpliesStartup",
+            "label": "Always(ReadyImpliesStartup) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 189,
+            "compileMs": 1832,
+            "counterexample": null
+          }
+        }
+      },
+      "LiveImpliesStartup": {
+        "recommended": 15,
+        "reason": "control diameter 12 and deepest milestone 8; depth 15 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 8 is below the completeness lower bound (12). Depth 20 took 2.4x the Z3 time of depth 15.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 8,
+        "diameter": 12,
+        "times": {
+          "8": {
+            "spec": "K8sPodLifecycle",
+            "verify": "LiveImpliesStartup",
+            "label": "Always(LiveImpliesStartup) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 92,
+            "compileMs": 695,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sPodLifecycle",
+            "verify": "LiveImpliesStartup",
+            "label": "Always(LiveImpliesStartup) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 155,
+            "compileMs": 1023,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sPodLifecycle",
+            "verify": "LiveImpliesStartup",
+            "label": "Always(LiveImpliesStartup) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 376,
+            "compileMs": 1584,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sPodLifecycle",
+            "verify": "LiveImpliesStartup",
+            "label": "Always(LiveImpliesStartup) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 260,
+            "compileMs": 1832,
+            "counterexample": null
+          }
+        }
+      },
+      "SucceededNotReady": {
+        "recommended": 15,
+        "reason": "control diameter 12 and deepest milestone 8; depth 15 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 8 is below the completeness lower bound (12). Depth 20 took 1.3x the Z3 time of depth 15.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 8,
+        "diameter": 12,
+        "times": {
+          "8": {
+            "spec": "K8sPodLifecycle",
+            "verify": "SucceededNotReady",
+            "label": "Always(SucceededNotReady) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 84,
+            "compileMs": 695,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sPodLifecycle",
+            "verify": "SucceededNotReady",
+            "label": "Always(SucceededNotReady) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 160,
+            "compileMs": 1023,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sPodLifecycle",
+            "verify": "SucceededNotReady",
+            "label": "Always(SucceededNotReady) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 204,
+            "compileMs": 1584,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sPodLifecycle",
+            "verify": "SucceededNotReady",
+            "label": "Always(SucceededNotReady) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 336,
+            "compileMs": 1832,
+            "counterexample": null
+          }
+        }
+      },
+      "FailedNotReady": {
+        "recommended": 15,
+        "reason": "control diameter 12 and deepest milestone 8; depth 15 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 8 is below the completeness lower bound (12). Depth 20 took 1.1x the Z3 time of depth 15.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 8,
+        "diameter": 12,
+        "times": {
+          "8": {
+            "spec": "K8sPodLifecycle",
+            "verify": "FailedNotReady",
+            "label": "Always(FailedNotReady) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 130,
+            "compileMs": 695,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sPodLifecycle",
+            "verify": "FailedNotReady",
+            "label": "Always(FailedNotReady) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 216,
+            "compileMs": 1023,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sPodLifecycle",
+            "verify": "FailedNotReady",
+            "label": "Always(FailedNotReady) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 241,
+            "compileMs": 1584,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sPodLifecycle",
+            "verify": "FailedNotReady",
+            "label": "Always(FailedNotReady) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 293,
+            "compileMs": 1832,
+            "counterexample": null
+          }
+        }
+      },
+      "TerminatedNotReady": {
+        "recommended": 15,
+        "reason": "control diameter 12 and deepest milestone 8; depth 15 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 8 is below the completeness lower bound (12). Depth 20 took 1.0x the Z3 time of depth 15.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 8,
+        "diameter": 12,
+        "times": {
+          "8": {
+            "spec": "K8sPodLifecycle",
+            "verify": "TerminatedNotReady",
+            "label": "Always(TerminatedNotReady) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 66,
+            "compileMs": 695,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sPodLifecycle",
+            "verify": "TerminatedNotReady",
+            "label": "Always(TerminatedNotReady) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 225,
+            "compileMs": 1023,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sPodLifecycle",
+            "verify": "TerminatedNotReady",
+            "label": "Always(TerminatedNotReady) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 223,
+            "compileMs": 1584,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sPodLifecycle",
+            "verify": "TerminatedNotReady",
+            "label": "Always(TerminatedNotReady) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 310,
+            "compileMs": 1832,
+            "counterexample": null
+          }
+        }
+      },
+      "SigkillAfterGrace": {
+        "recommended": 15,
+        "reason": "control diameter 12 and deepest milestone 8; depth 15 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 8 is below the completeness lower bound (12). Depth 20 took 1.0x the Z3 time of depth 15.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 8,
+        "diameter": 12,
+        "times": {
+          "8": {
+            "spec": "K8sPodLifecycle",
+            "verify": "SigkillAfterGrace",
+            "label": "Always(SigkillAfterGrace) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 68,
+            "compileMs": 695,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sPodLifecycle",
+            "verify": "SigkillAfterGrace",
+            "label": "Always(SigkillAfterGrace) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 165,
+            "compileMs": 1023,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sPodLifecycle",
+            "verify": "SigkillAfterGrace",
+            "label": "Always(SigkillAfterGrace) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 158,
+            "compileMs": 1584,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sPodLifecycle",
+            "verify": "SigkillAfterGrace",
+            "label": "Always(SigkillAfterGrace) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 291,
+            "compileMs": 1832,
+            "counterexample": null
+          }
+        }
+      },
+      "SigtermAfterPreStop": {
+        "recommended": 15,
+        "reason": "control diameter 12 and deepest milestone 8; depth 15 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 8 is below the completeness lower bound (12). Depth 20 took 1.5x the Z3 time of depth 15.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 8,
+        "diameter": 12,
+        "times": {
+          "8": {
+            "spec": "K8sPodLifecycle",
+            "verify": "SigtermAfterPreStop",
+            "label": "Always(SigtermAfterPreStop) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 65,
+            "compileMs": 695,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sPodLifecycle",
+            "verify": "SigtermAfterPreStop",
+            "label": "Always(SigtermAfterPreStop) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 163,
+            "compileMs": 1023,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sPodLifecycle",
+            "verify": "SigtermAfterPreStop",
+            "label": "Always(SigtermAfterPreStop) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 237,
+            "compileMs": 1584,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sPodLifecycle",
+            "verify": "SigtermAfterPreStop",
+            "label": "Always(SigtermAfterPreStop) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 213,
+            "compileMs": 1832,
+            "counterexample": null
+          }
+        }
+      }
+    },
+    "K8sWorkOrderOperator": {
+      "StageInRange": {
+        "recommended": 8,
+        "reason": "control diameter 6 and deepest milestone 8; depth 8 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 15 took 2.3x the Z3 time of depth 8.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 8,
+        "diameter": 6,
+        "times": {
+          "8": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "StageInRange",
+            "label": "Always(StageInRange) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 61,
+            "compileMs": 203,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "StageInRange",
+            "label": "Always(StageInRange) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 143,
+            "compileMs": 402,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "StageInRange",
+            "label": "Always(StageInRange) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 172,
+            "compileMs": 337,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "StageInRange",
+            "label": "Always(StageInRange) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 277,
+            "compileMs": 589,
+            "counterexample": null
+          }
+        }
+      },
+      "ObservedGenerationBound": {
+        "recommended": 8,
+        "reason": "passes at depth 8; the invariant mentions unbounded counters (generation, observedGeneration), so no finite depth is complete. Depth 8 covers the deepest measured milestone (8) and control diameter 6. Depth 15 took 3.1x the Z3 time of depth 8.",
+        "mentionsUnbounded": true,
+        "deepestMilestone": 8,
+        "diameter": 6,
+        "times": {
+          "8": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "ObservedGenerationBound",
+            "label": "Always(ObservedGenerationBound) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 82,
+            "compileMs": 203,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "ObservedGenerationBound",
+            "label": "Always(ObservedGenerationBound) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 257,
+            "compileMs": 402,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "ObservedGenerationBound",
+            "label": "Always(ObservedGenerationBound) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 460,
+            "compileMs": 337,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "ObservedGenerationBound",
+            "label": "Always(ObservedGenerationBound) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 664,
+            "compileMs": 589,
+            "counterexample": null
+          }
+        }
+      },
+      "FinalizerKeepsObject": {
+        "recommended": 8,
+        "reason": "control diameter 6 and deepest milestone 8; depth 8 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 15 took 2.6x the Z3 time of depth 8.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 8,
+        "diameter": 6,
+        "times": {
+          "8": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "FinalizerKeepsObject",
+            "label": "Always(FinalizerKeepsObject) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 47,
+            "compileMs": 203,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "FinalizerKeepsObject",
+            "label": "Always(FinalizerKeepsObject) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 123,
+            "compileMs": 402,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "FinalizerKeepsObject",
+            "label": "Always(FinalizerKeepsObject) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 114,
+            "compileMs": 337,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "FinalizerKeepsObject",
+            "label": "Always(FinalizerKeepsObject) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 180,
+            "compileMs": 589,
+            "counterexample": null
+          }
+        }
+      },
+      "WorkerRequiresFinalizer": {
+        "recommended": 8,
+        "reason": "control diameter 6 and deepest milestone 8; depth 8 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 15 took 2.3x the Z3 time of depth 8.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 8,
+        "diameter": 6,
+        "times": {
+          "8": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "WorkerRequiresFinalizer",
+            "label": "Always(WorkerRequiresFinalizer) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 43,
+            "compileMs": 203,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "WorkerRequiresFinalizer",
+            "label": "Always(WorkerRequiresFinalizer) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 98,
+            "compileMs": 402,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "WorkerRequiresFinalizer",
+            "label": "Always(WorkerRequiresFinalizer) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 159,
+            "compileMs": 337,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "WorkerRequiresFinalizer",
+            "label": "Always(WorkerRequiresFinalizer) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 157,
+            "compileMs": 589,
+            "counterexample": null
+          }
+        }
+      },
+      "ReadyImpliesCaughtUp": {
+        "recommended": 8,
+        "reason": "passes at depth 8; the invariant mentions unbounded counters (generation, observedGeneration), so no finite depth is complete. Depth 8 covers the deepest measured milestone (8) and control diameter 6. Depth 15 took 3.3x the Z3 time of depth 8.",
+        "mentionsUnbounded": true,
+        "deepestMilestone": 8,
+        "diameter": 6,
+        "times": {
+          "8": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "ReadyImpliesCaughtUp",
+            "label": "Always(ReadyImpliesCaughtUp) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 45,
+            "compileMs": 203,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "ReadyImpliesCaughtUp",
+            "label": "Always(ReadyImpliesCaughtUp) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 150,
+            "compileMs": 402,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "ReadyImpliesCaughtUp",
+            "label": "Always(ReadyImpliesCaughtUp) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 238,
+            "compileMs": 337,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "ReadyImpliesCaughtUp",
+            "label": "Always(ReadyImpliesCaughtUp) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 371,
+            "compileMs": 589,
+            "counterexample": null
+          }
+        }
+      },
+      "ReadyImpliesWorker": {
+        "recommended": 8,
+        "reason": "control diameter 6 and deepest milestone 8; depth 8 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 15 took 3.0x the Z3 time of depth 8.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 8,
+        "diameter": 6,
+        "times": {
+          "8": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "ReadyImpliesWorker",
+            "label": "Always(ReadyImpliesWorker) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 50,
+            "compileMs": 203,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "ReadyImpliesWorker",
+            "label": "Always(ReadyImpliesWorker) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 151,
+            "compileMs": 402,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "ReadyImpliesWorker",
+            "label": "Always(ReadyImpliesWorker) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 361,
+            "compileMs": 337,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "ReadyImpliesWorker",
+            "label": "Always(ReadyImpliesWorker) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 313,
+            "compileMs": 589,
+            "counterexample": null
+          }
+        }
+      },
+      "TerminatingHasDeletionTimestamp": {
+        "recommended": 8,
+        "reason": "control diameter 6 and deepest milestone 8; depth 8 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 15 took 2.4x the Z3 time of depth 8.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 8,
+        "diameter": 6,
+        "times": {
+          "8": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "TerminatingHasDeletionTimestamp",
+            "label": "Always(TerminatingHasDeletionTimestamp) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 54,
+            "compileMs": 203,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "TerminatingHasDeletionTimestamp",
+            "label": "Always(TerminatingHasDeletionTimestamp) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 129,
+            "compileMs": 402,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "TerminatingHasDeletionTimestamp",
+            "label": "Always(TerminatingHasDeletionTimestamp) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 379,
+            "compileMs": 337,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "TerminatingHasDeletionTimestamp",
+            "label": "Always(TerminatingHasDeletionTimestamp) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 353,
+            "compileMs": 589,
+            "counterexample": null
+          }
+        }
+      },
+      "GoneIsClean": {
+        "recommended": 8,
+        "reason": "control diameter 6 and deepest milestone 8; depth 8 covers every reachable control state under the model and the measured lifecycle paths. Deeper depths only raise Z3 time. Depth 15 took 1.6x the Z3 time of depth 8.",
+        "mentionsUnbounded": false,
+        "deepestMilestone": 8,
+        "diameter": 6,
+        "times": {
+          "8": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "GoneIsClean",
+            "label": "Always(GoneIsClean) for 8 steps",
+            "depth": 8,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 82,
+            "compileMs": 203,
+            "counterexample": null
+          },
+          "15": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "GoneIsClean",
+            "label": "Always(GoneIsClean) for 15 steps",
+            "depth": 15,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 129,
+            "compileMs": 402,
+            "counterexample": null
+          },
+          "20": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "GoneIsClean",
+            "label": "Always(GoneIsClean) for 20 steps",
+            "depth": 20,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 193,
+            "compileMs": 337,
+            "counterexample": null
+          },
+          "25": {
+            "spec": "K8sWorkOrderOperator",
+            "verify": "GoneIsClean",
+            "label": "Always(GoneIsClean) for 25 steps",
+            "depth": 25,
+            "status": "PASS",
+            "expect": "unsat",
+            "got": "unsat",
+            "z3Ms": 473,
+            "compileMs": 589,
+            "counterexample": null
+          }
+        }
+      }
+    }
+  }
+}

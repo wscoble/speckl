@@ -4,9 +4,12 @@ These examples model Kubernetes object and controller behavior as SpeckDL
 state machines. They are talking pieces for control-plane semantics, not a
 cluster simulator and not generated controller-runtime code.
 
-Each spec uses Nat and Bool encodings so Z3 can prove the listed invariants
-with bounded model checking. Read the comments in each `.speckdl` file for
-the encoding of phases, policies, and results.
+Each spec uses Nat and Bool encodings so Z3 can check the listed invariants
+with bounded model checking (BMC). A passing Always check means no
+counterexample within the stated depth, not an unbounded proof. Read the
+comments in each `.speckdl` file for the encoding of phases, policies, and
+results. See [bench/k8s-bmc/](bench/k8s-bmc/) for depth timing and
+completeness notes.
 
 | Spec | What it models |
 |------|----------------|
@@ -39,7 +42,7 @@ Official docs:
 - [Dynamic admission control](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/)
 - [API conventions: spec and status](https://github.com/kubernetes/community/blob/master/contributors/devel/sig-architecture/api-conventions.md#spec-and-status)
 
-Proven properties include: a persisted object has `generation >= 1`;
+Bounded checks include: a persisted object has `generation >= 1`;
 `generation` equals the number of persisted spec writes; and
 `observedGeneration <= generation`.
 
@@ -65,7 +68,7 @@ Official docs:
 - [controller-runtime Reconcile](https://pkg.go.dev/sigs.k8s.io/controller-runtime/pkg/reconcile)
 - [API conventions: typical status properties](https://github.com/kubernetes/community/blob/master/contributors/devel/sig-architecture/api-conventions.md#typical-status-properties)
 
-Proven properties include: `observedGeneration <= cacheGeneration`; Ready
+Bounded checks include: `observedGeneration <= cacheGeneration`; Ready
 implies the controller has caught up to the cached generation; Ready and
 Degraded are not both true; and processing requires leadership.
 
@@ -82,7 +85,7 @@ Official docs:
 - [Finalizers](https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/)
 - [Using finalizers to control deletion](https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/#finalizers)
 
-Proven properties include: `finalizer` implies the object still exists; an
+Bounded checks include: `finalizer` implies the object still exists; an
 external resource implies the finalizer is present; and a removed object has
 no finalizer and no external resource.
 
@@ -158,6 +161,10 @@ These models stay inside current SpeckDL and the Z3 backend:
 - Named `verify Always(Invariant)` blocks currently generate TypeScript
   that references the invariant name as a value. The same pattern is
   already recorded for ReviewGate and other examples.
+- Current verify blocks use `depth 8`. That is a BMC bound, not an
+  unbounded proof. Specs with unbounded counters (generation,
+  resourceVersion, backoff, restarts) stay incomplete at any finite
+  depth. See [bench/k8s-bmc/results.md](bench/k8s-bmc/results.md).
 
 ## Try it
 
