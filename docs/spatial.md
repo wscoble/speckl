@@ -62,6 +62,8 @@ validateMeshIntegrity(before, after);
 
 `validateMeshIntegrity(before, after)` throws `SpatialMeshError` with a `never mesh.broken` diagnostic when the transform yields a broken mesh. `tessellateSpatialMesh(model)` returns the canonical part meshes for a resolved numeric model.
 
+Spatial decides which declared invariants to check by the names they use. An invariant is checked by Spatial when it names `mesh.<field>`, `cloth.cut_mm`, `attachment.thickness_mm` or a pin listed in the context `spatialPins`, or when it is constant (only literals, `not`, `and`, `or` and comparisons). Any other invariant is treated as machine-only and is not checked by Spatial. A misspelled pin such as `Crown.liftMM` is therefore skipped by Spatial rather than reported, and an inherited machine invariant stays a Z3 obligation. Z3 emits a `mesh.<field>` invariant only as a `; spatial-invariant` comment, because `mesh` is not a machine state variable.
+
 A user invariant over Spatial pins is checked the same way:
 
 ```

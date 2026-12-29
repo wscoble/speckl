@@ -17,7 +17,11 @@ function fail(message: string): never {
 export function isSpatialInvariant(expr: string, context: SpatialCompileContext): boolean {
   if (/\bmesh\.[A-Za-z_][A-Za-z0-9_]*\b/.test(expr)) return true;
   if (/\b(cloth\.cut_mm|attachment\.thickness_mm)\b/.test(expr)) return true;
-  return Object.keys(context.spatialPins).some(pin => expr.includes(pin));
+  if (Object.keys(context.spatialPins).some(pin => expr.includes(pin))) return true;
+  // A constant expression (literals, not/and/or, comparisons) names no machine
+  // state, so it is a Spatial invariant and is evaluated rather than skipped.
+  const names = expr.match(/[A-Za-z_][A-Za-z0-9_.]*/g) ?? [];
+  return names.every(name => name === 'not' || name === 'and' || name === 'or' || name === 'true' || name === 'false');
 }
 
 function tokenize(expr: string): string[] {
