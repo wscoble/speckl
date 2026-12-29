@@ -1,0 +1,237 @@
+speck K8sControllerReconcile {
+    // controller-runtime style reconcile loop for one object key.
+    // Watch events enqueue a deduplicated key. Only the elected leader reconciles.
+    // Reconcile is level-triggered: it reads cached spec and status, not the event type.
+    // A successful pass writes status with observedGeneration and Ready.
+    // Results: success, requeue, requeue-after, or error with exponential backoff.
+    //
+    // lastResult: 0 none, 1 success, 2 requeue, 3 requeueAfter, 4 error
+    // conditionReady / conditionProgressing / conditionDegraded are True/False flags.
+
+    state {
+        isLeader: Bool
+        queued: Bool
+        processing: Bool
+        cacheGeneration: Nat
+        cacheSpec: Nat
+        cacheStatus: Nat
+        observedGeneration: Nat
+        conditionReady: Bool
+        conditionProgressing: Bool
+        conditionDegraded: Bool
+        lastResult: Nat
+        requeue: Bool
+        requeueAfter: Nat
+        failures: Nat
+        backoff: Nat
+        externalReady: Bool
+    }
+
+    init {
+        isLeader := false
+        queued := false
+        processing := false
+        cacheGeneration := 1
+        cacheSpec := 1
+        cacheStatus := 0
+        observedGeneration := 0
+        conditionReady := false
+        conditionProgressing := true
+        conditionDegraded := false
+        lastResult := 0
+        requeue := false
+        requeueAfter := 0
+        failures := 0
+        backoff := 1
+        externalReady := false
+    }
+
+    invariant ObservedGenerationBound {
+        observedGeneration <= cacheGeneration
+    }
+
+    invariant LastResultInRange {
+        lastResult <= 4
+    }
+
+    invariant BackoffAtLeastOne {
+        backoff >= 1
+    }
+
+    invariant ReadyNotDegraded {
+        (not conditionReady) or (not conditionDegraded)
+    }
+
+    invariant ReadyImpliesCaughtUp {
+        (not conditionReady) or (observedGeneration == cacheGeneration)
+    }
+
+    invariant ReadyImpliesStatusMatchesSpec {
+        (not conditionReady) or (cacheStatus == cacheSpec)
+    }
+
+    invariant ProcessingRequiresLeader {
+        (not processing) or isLeader
+    }
+
+    action BecomeLeader {
+        require not isLeader
+        isLeader := true
+    }
+
+    action LoseLeadership {
+        require isLeader
+        require not processing
+        isLeader := false
+    }
+
+    action WatchEvent {
+        require not queued
+        require not processing
+        queued := true
+    }
+
+    action WatchEventDuplicate {
+        require queued
+        queued := true
+    }
+
+    action WatchEventDuringReconcile {
+        require processing
+        queued := true
+    }
+
+    action SpecChanged {
+        require cacheGeneration >= 1
+        cacheGeneration := cacheGeneration + 1
+        cacheSpec := cacheSpec + 1
+        conditionReady := false
+        conditionProgressing := true
+        queued := true
+    }
+
+    action StartReconcile {
+        require isLeader
+        require queued
+        require not processing
+        queued := false
+        processing := true
+        requeue := false
+        requeueAfter := 0
+    }
+
+    action ExternalBecomesReady {
+        require processing
+        externalReady := true
+    }
+
+    action ReconcileSuccess {
+        require processing
+        require isLeader
+        require externalReady
+        cacheStatus := cacheSpec
+        observedGeneration := cacheGeneration
+        conditionReady := true
+        conditionProgressing := false
+        conditionDegraded := false
+        lastResult := 1
+        requeue := false
+        requeueAfter := 0
+        failures := 0
+        backoff := 1
+        processing := false
+    }
+
+    action ReconcileNoop {
+        require processing
+        require isLeader
+        require observedGeneration == cacheGeneration
+        require cacheStatus == cacheSpec
+        require conditionReady
+        lastResult := 1
+        requeue := false
+        requeueAfter := 0
+        processing := false
+    }
+
+    action ReconcileRequeue {
+        require processing
+        require isLeader
+        require not externalReady
+        conditionReady := false
+        conditionProgressing := true
+        conditionDegraded := false
+        lastResult := 2
+        requeue := true
+        queued := true
+        processing := false
+    }
+
+    action ReconcileRequeueAfter {
+        require processing
+        require isLeader
+        require not externalReady
+        conditionReady := false
+        conditionProgressing := true
+        lastResult := 3
+        requeueAfter := 5
+        queued := true
+        processing := false
+    }
+
+    action ReconcileError {
+        require processing
+        require isLeader
+        conditionReady := false
+        conditionProgressing := false
+        conditionDegraded := true
+        lastResult := 4
+        failures := failures + 1
+        backoff := backoff * 2
+        queued := true
+        processing := false
+    }
+
+    next:
+        BecomeLeader
+        | LoseLeadership
+        | WatchEvent
+        | WatchEventDuplicate
+        | WatchEventDuringReconcile
+        | SpecChanged
+        | StartReconcile
+        | ExternalBecomesReady
+        | ReconcileSuccess
+        | ReconcileNoop
+        | ReconcileRequeue
+        | ReconcileRequeueAfter
+        | ReconcileError
+
+    verify Always(ObservedGenerationBound) {
+        depth 8
+    }
+
+    verify Always(LastResultInRange) {
+        depth 8
+    }
+
+    verify Always(BackoffAtLeastOne) {
+        depth 8
+    }
+
+    verify Always(ReadyNotDegraded) {
+        depth 8
+    }
+
+    verify Always(ReadyImpliesCaughtUp) {
+        depth 8
+    }
+
+    verify Always(ReadyImpliesStatusMatchesSpec) {
+        depth 8
+    }
+
+    verify Always(ProcessingRequiresLeader) {
+        depth 8
+    }
+}

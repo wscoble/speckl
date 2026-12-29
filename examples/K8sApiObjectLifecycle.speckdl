@@ -1,0 +1,190 @@
+speck K8sApiObjectLifecycle {
+    // Kubernetes API object lifecycle for one namespaced resource.
+    // Create walks mutating admission, then validating admission, then persist.
+    // spec is desired state; status is observed state written on the status subresource.
+    // generation increments only when spec is persisted. resourceVersion increments
+    // on every successful write, including status. A stale resourceVersion is a conflict.
+    //
+    // stage: 0 Absent, 1 Submitted, 2 Mutated, 3 Validated, 4 Persisted
+    // specValue 0 means the client omitted the field; mutating admission defaults it to 1.
+
+    state {
+        stage: Nat
+        persisted: Bool
+        specValue: Nat
+        statusValue: Nat
+        generation: Nat
+        resourceVersion: Nat
+        clientResourceVersion: Nat
+        observedGeneration: Nat
+        specWrites: Nat
+        rejected: Bool
+        conflict: Bool
+    }
+
+    init {
+        stage := 0
+        persisted := false
+        specValue := 0
+        statusValue := 0
+        generation := 0
+        resourceVersion := 0
+        clientResourceVersion := 0
+        observedGeneration := 0
+        specWrites := 0
+        rejected := false
+        conflict := false
+    }
+
+    invariant StageInRange {
+        stage <= 4
+    }
+
+    invariant PersistedIffStage {
+        persisted == (stage == 4)
+    }
+
+    invariant PersistedHasGeneration {
+        (not persisted) or (generation >= 1)
+    }
+
+    invariant PersistedHasResourceVersion {
+        (not persisted) or (resourceVersion >= 1)
+    }
+
+    invariant GenerationTracksSpecWrites {
+        (not persisted) or (generation == specWrites)
+    }
+
+    invariant ObservedGenerationBound {
+        observedGeneration <= generation
+    }
+
+    invariant RejectedNotPersisted {
+        (not rejected) or (not persisted)
+    }
+
+    invariant UnpersistedHasNoGeneration {
+        persisted or (generation == 0)
+    }
+
+    action SubmitCreate {
+        require stage == 0
+        require not persisted
+        stage := 1
+        rejected := false
+        conflict := false
+    }
+
+    action MutatingAdmitDefault {
+        require stage == 1
+        require specValue == 0
+        specValue := 1
+        stage := 2
+    }
+
+    action MutatingAdmitKeep {
+        require stage == 1
+        require specValue != 0
+        stage := 2
+    }
+
+    action ValidatingAdmit {
+        require stage == 2
+        stage := 3
+    }
+
+    action ValidatingReject {
+        require stage == 2
+        stage := 0
+        specValue := 0
+        rejected := true
+    }
+
+    action PersistCreate {
+        require stage == 3
+        require not persisted
+        persisted := true
+        stage := 4
+        generation := 1
+        specWrites := 1
+        resourceVersion := 1
+        clientResourceVersion := 1
+        observedGeneration := 0
+        statusValue := 0
+    }
+
+    action ClientRead {
+        require persisted
+        clientResourceVersion := resourceVersion
+        conflict := false
+    }
+
+    action UpdateSpecFresh {
+        require persisted
+        require clientResourceVersion == resourceVersion
+        specValue := specValue + 1
+        generation := generation + 1
+        specWrites := specWrites + 1
+        resourceVersion := resourceVersion + 1
+        clientResourceVersion := clientResourceVersion + 1
+        conflict := false
+    }
+
+    action UpdateSpecStale {
+        require persisted
+        require clientResourceVersion != resourceVersion
+        conflict := true
+    }
+
+    action WriteStatus {
+        require persisted
+        statusValue := specValue
+        observedGeneration := generation
+        resourceVersion := resourceVersion + 1
+    }
+
+    next:
+        SubmitCreate
+        | MutatingAdmitDefault
+        | MutatingAdmitKeep
+        | ValidatingAdmit
+        | ValidatingReject
+        | PersistCreate
+        | ClientRead
+        | UpdateSpecFresh
+        | UpdateSpecStale
+        | WriteStatus
+
+    verify Always(StageInRange) {
+        depth 8
+    }
+
+    verify Always(PersistedIffStage) {
+        depth 8
+    }
+
+    verify Always(PersistedHasGeneration) {
+        depth 8
+    }
+
+    verify Always(PersistedHasResourceVersion) {
+        depth 8
+    }
+
+    verify Always(GenerationTracksSpecWrites) {
+        depth 8
+    }
+
+    verify Always(ObservedGenerationBound) {
+        depth 8
+    }
+
+    verify Always(RejectedNotPersisted) {
+        depth 8
+    }
+
+    verify Always(UnpersistedHasNoGeneration) {
+        depth 8
+    }
+}

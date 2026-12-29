@@ -1,0 +1,430 @@
+speck K8sPodLifecycle {
+    // Pod lifecycle for one Pod with one app container.
+    // phase: 0 Pending, 1 Running, 2 Succeeded, 3 Failed, 4 Unknown
+    // containerState: 0 Waiting, 1 Running, 2 Terminated
+    // restartPolicy: 0 Always, 1 OnFailure, 2 Never (set once, then frozen)
+    // Startup probe gates liveness and readiness. Liveness failure restarts the
+    // container. Readiness failure only clears ready. Always restarts on any
+    // exit. OnFailure restarts only after failure. Never marks Succeeded or
+    // Failed. NodeLost sets Unknown, then NodeLostFailed sets Failed.
+    // Graceful termination runs preStop, then SIGTERM, then SIGKILL after
+    // the grace period expires.
+
+    state {
+        created: Bool
+        phase: Nat
+        containerState: Nat
+        restartPolicy: Nat
+        policySet: Bool
+        startupPassed: Bool
+        live: Bool
+        ready: Bool
+        exitFailed: Bool
+        terminating: Bool
+        preStopDone: Bool
+        sigtermSent: Bool
+        graceExpired: Bool
+        sigkillSent: Bool
+        restarts: Nat
+    }
+
+    init {
+        created := false
+        phase := 0
+        containerState := 0
+        restartPolicy := 0
+        policySet := false
+        startupPassed := false
+        live := false
+        ready := false
+        exitFailed := false
+        terminating := false
+        preStopDone := false
+        sigtermSent := false
+        graceExpired := false
+        sigkillSent := false
+        restarts := 0
+    }
+
+    invariant PhaseInRange {
+        phase <= 4
+    }
+
+    invariant ContainerStateInRange {
+        containerState <= 2
+    }
+
+    invariant RestartPolicyInRange {
+        restartPolicy <= 2
+    }
+
+    invariant ReadyImpliesRunning {
+        (not ready) or (phase == 1)
+    }
+
+    invariant ReadyImpliesContainerRunning {
+        (not ready) or (containerState == 1)
+    }
+
+    invariant ReadyImpliesStartup {
+        (not ready) or startupPassed
+    }
+
+    invariant LiveImpliesStartup {
+        (not live) or startupPassed
+    }
+
+    invariant SucceededNotReady {
+        (phase != 2) or (not ready)
+    }
+
+    invariant FailedNotReady {
+        (phase != 3) or (not ready)
+    }
+
+    invariant TerminatedNotReady {
+        (containerState != 2) or (not ready)
+    }
+
+    invariant SigkillAfterGrace {
+        (not sigkillSent) or graceExpired
+    }
+
+    invariant SigtermAfterPreStop {
+        (not sigtermSent) or preStopDone
+    }
+
+    action CreatePod {
+        require not created
+        created := true
+        phase := 0
+        containerState := 0
+    }
+
+    action SetRestartAlways {
+        require created
+        require not policySet
+        restartPolicy := 0
+        policySet := true
+    }
+
+    action SetRestartOnFailure {
+        require created
+        require not policySet
+        restartPolicy := 1
+        policySet := true
+    }
+
+    action SetRestartNever {
+        require created
+        require not policySet
+        restartPolicy := 2
+        policySet := true
+    }
+
+    action ScheduleAndStart {
+        require created
+        require policySet
+        require phase == 0
+        require containerState == 0
+        require not terminating
+        phase := 1
+        containerState := 1
+        startupPassed := false
+        live := false
+        ready := false
+        exitFailed := false
+    }
+
+    action StartupProbeSuccess {
+        require phase == 1
+        require containerState == 1
+        require not startupPassed
+        startupPassed := true
+        live := true
+    }
+
+    action StartupProbeFailure {
+        require phase == 1
+        require containerState == 1
+        require not startupPassed
+        containerState := 2
+        live := false
+        ready := false
+        exitFailed := true
+    }
+
+    action ReadinessProbeSuccess {
+        require phase == 1
+        require containerState == 1
+        require startupPassed
+        require not terminating
+        ready := true
+    }
+
+    action ReadinessProbeFailure {
+        require phase == 1
+        require containerState == 1
+        require startupPassed
+        ready := false
+    }
+
+    action LivenessProbeSuccess {
+        require phase == 1
+        require containerState == 1
+        require startupPassed
+        live := true
+    }
+
+    action LivenessProbeFailure {
+        require phase == 1
+        require containerState == 1
+        require startupPassed
+        live := false
+        ready := false
+        containerState := 2
+        exitFailed := true
+    }
+
+    action ContainerExitSuccess {
+        require phase == 1
+        require containerState == 1
+        containerState := 2
+        ready := false
+        live := false
+        exitFailed := false
+    }
+
+    action ContainerExitFailure {
+        require phase == 1
+        require containerState == 1
+        containerState := 2
+        ready := false
+        live := false
+        exitFailed := true
+    }
+
+    action RestartAlways {
+        require phase == 1
+        require containerState == 2
+        require restartPolicy == 0
+        require not terminating
+        containerState := 0
+        restarts := restarts + 1
+        startupPassed := false
+        live := false
+        ready := false
+    }
+
+    action RestartOnFailure {
+        require phase == 1
+        require containerState == 2
+        require restartPolicy == 1
+        require exitFailed
+        require not terminating
+        containerState := 0
+        restarts := restarts + 1
+        startupPassed := false
+        live := false
+        ready := false
+    }
+
+    action ResumeWaiting {
+        require phase == 1
+        require containerState == 0
+        require not terminating
+        containerState := 1
+    }
+
+    action MarkSucceeded {
+        require phase == 1
+        require containerState == 2
+        require not exitFailed
+        require restartPolicy != 0
+        phase := 2
+        ready := false
+    }
+
+    action MarkFailedNever {
+        require phase == 1
+        require containerState == 2
+        require exitFailed
+        require restartPolicy == 2
+        phase := 3
+        ready := false
+    }
+
+    action MarkSucceededNever {
+        require phase == 1
+        require containerState == 2
+        require not exitFailed
+        require restartPolicy == 2
+        phase := 2
+        ready := false
+    }
+
+    action NodeLost {
+        require created
+        require phase == 1
+        phase := 4
+        ready := false
+    }
+
+    action NodeLostFailed {
+        require phase == 4
+        phase := 3
+        containerState := 2
+        live := false
+        ready := false
+        exitFailed := true
+    }
+
+    action BeginTerminate {
+        require created
+        require not terminating
+        require phase == 1
+        terminating := true
+        ready := false
+        preStopDone := false
+        sigtermSent := false
+        graceExpired := false
+        sigkillSent := false
+    }
+
+    action RunPreStop {
+        require terminating
+        require not preStopDone
+        preStopDone := true
+    }
+
+    action SendSigterm {
+        require terminating
+        require preStopDone
+        require not sigtermSent
+        sigtermSent := true
+    }
+
+    action ExitOnSigterm {
+        require terminating
+        require sigtermSent
+        require containerState == 1
+        containerState := 2
+        live := false
+        ready := false
+        exitFailed := false
+    }
+
+    action GracePeriodExpires {
+        require terminating
+        require sigtermSent
+        require not graceExpired
+        graceExpired := true
+    }
+
+    action SendSigkill {
+        require terminating
+        require sigtermSent
+        require graceExpired
+        require containerState == 1
+        sigkillSent := true
+        containerState := 2
+        live := false
+        ready := false
+        exitFailed := true
+    }
+
+    action FinishTerminatedPod {
+        require terminating
+        require containerState == 2
+        require not exitFailed
+        phase := 2
+        ready := false
+    }
+
+    action FinishFailedPod {
+        require terminating
+        require containerState == 2
+        require exitFailed
+        phase := 3
+        ready := false
+    }
+
+    next:
+        CreatePod
+        | SetRestartAlways
+        | SetRestartOnFailure
+        | SetRestartNever
+        | ScheduleAndStart
+        | StartupProbeSuccess
+        | StartupProbeFailure
+        | ReadinessProbeSuccess
+        | ReadinessProbeFailure
+        | LivenessProbeSuccess
+        | LivenessProbeFailure
+        | ContainerExitSuccess
+        | ContainerExitFailure
+        | RestartAlways
+        | RestartOnFailure
+        | ResumeWaiting
+        | MarkSucceeded
+        | MarkFailedNever
+        | MarkSucceededNever
+        | NodeLost
+        | NodeLostFailed
+        | BeginTerminate
+        | RunPreStop
+        | SendSigterm
+        | ExitOnSigterm
+        | GracePeriodExpires
+        | SendSigkill
+        | FinishTerminatedPod
+        | FinishFailedPod
+
+    verify Always(PhaseInRange) {
+        depth 8
+    }
+
+    verify Always(ContainerStateInRange) {
+        depth 8
+    }
+
+    verify Always(RestartPolicyInRange) {
+        depth 8
+    }
+
+    verify Always(ReadyImpliesRunning) {
+        depth 8
+    }
+
+    verify Always(ReadyImpliesContainerRunning) {
+        depth 8
+    }
+
+    verify Always(ReadyImpliesStartup) {
+        depth 8
+    }
+
+    verify Always(LiveImpliesStartup) {
+        depth 8
+    }
+
+    verify Always(SucceededNotReady) {
+        depth 8
+    }
+
+    verify Always(FailedNotReady) {
+        depth 8
+    }
+
+    verify Always(TerminatedNotReady) {
+        depth 8
+    }
+
+    verify Always(SigkillAfterGrace) {
+        depth 8
+    }
+
+    verify Always(SigtermAfterPreStop) {
+        depth 8
+    }
+}

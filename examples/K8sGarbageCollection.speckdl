@@ -1,0 +1,168 @@
+speck K8sGarbageCollection {
+    // Owner references and cascading deletion for one owner and one dependent.
+    // Background (default): owner is removed immediately; GC deletes the dependent later.
+    // Foreground: owner gets deletionTimestamp and foregroundDeletion, and stays
+    // until the blocking dependent is gone.
+    // Orphan: owner is removed and the dependent remains with its owner reference cleared.
+    //
+    // policy: 0 Background, 1 Foreground, 2 Orphan
+
+    state {
+        ownerExists: Bool
+        ownerDeleting: Bool
+        foregroundFinalizer: Bool
+        dependentExists: Bool
+        dependentHasOwner: Bool
+        policy: Nat
+        policyChosen: Bool
+    }
+
+    init {
+        ownerExists := true
+        ownerDeleting := false
+        foregroundFinalizer := false
+        dependentExists := true
+        dependentHasOwner := true
+        policy := 0
+        policyChosen := false
+    }
+
+    invariant PolicyInRange {
+        policy <= 2
+    }
+
+    invariant DependentOwnerImpliesOwnerPresentOrBackground {
+        (not dependentHasOwner) or ownerExists or (policy == 0)
+    }
+
+    invariant ForegroundKeepsOwnerUntilDependentGone {
+        (not foregroundFinalizer) or ownerExists
+    }
+
+    invariant ForegroundDeletingWhileFinalizer {
+        (not foregroundFinalizer) or ownerDeleting
+    }
+
+    invariant OrphanClearsOwnerRef {
+        (policy != 2) or ownerExists or (not dependentHasOwner)
+    }
+
+    invariant DependentStartsOwned {
+        (not dependentExists) or dependentHasOwner or (not ownerExists) or (policy == 2)
+    }
+
+    action ChooseBackground {
+        require ownerExists
+        require not ownerDeleting
+        require not policyChosen
+        policy := 0
+        policyChosen := true
+    }
+
+    action ChooseForeground {
+        require ownerExists
+        require not ownerDeleting
+        require not policyChosen
+        policy := 1
+        policyChosen := true
+    }
+
+    action ChooseOrphan {
+        require ownerExists
+        require not ownerDeleting
+        require not policyChosen
+        policy := 2
+        policyChosen := true
+    }
+
+    action DeleteOwnerBackground {
+        require ownerExists
+        require not ownerDeleting
+        require policyChosen
+        require policy == 0
+        ownerExists := false
+        ownerDeleting := false
+        foregroundFinalizer := false
+    }
+
+    action GcDependentBackground {
+        require not ownerExists
+        require policy == 0
+        require dependentExists
+        require dependentHasOwner
+        dependentExists := false
+        dependentHasOwner := false
+    }
+
+    action DeleteOwnerForeground {
+        require ownerExists
+        require not ownerDeleting
+        require policyChosen
+        require policy == 1
+        ownerDeleting := true
+        foregroundFinalizer := true
+    }
+
+    action DeleteDependentForeground {
+        require ownerDeleting
+        require policy == 1
+        require dependentExists
+        dependentExists := false
+        dependentHasOwner := false
+    }
+
+    action FinishForeground {
+        require ownerExists
+        require ownerDeleting
+        require policy == 1
+        require foregroundFinalizer
+        require not dependentExists
+        ownerExists := false
+        ownerDeleting := false
+        foregroundFinalizer := false
+    }
+
+    action DeleteOwnerOrphan {
+        require ownerExists
+        require not ownerDeleting
+        require policyChosen
+        require policy == 2
+        ownerExists := false
+        dependentHasOwner := false
+    }
+
+    next:
+        ChooseBackground
+        | ChooseForeground
+        | ChooseOrphan
+        | DeleteOwnerBackground
+        | GcDependentBackground
+        | DeleteOwnerForeground
+        | DeleteDependentForeground
+        | FinishForeground
+        | DeleteOwnerOrphan
+
+    verify Always(PolicyInRange) {
+        depth 8
+    }
+
+    verify Always(DependentOwnerImpliesOwnerPresentOrBackground) {
+        depth 8
+    }
+
+    verify Always(ForegroundKeepsOwnerUntilDependentGone) {
+        depth 8
+    }
+
+    verify Always(ForegroundDeletingWhileFinalizer) {
+        depth 8
+    }
+
+    verify Always(OrphanClearsOwnerRef) {
+        depth 8
+    }
+
+    verify Always(DependentStartsOwned) {
+        depth 8
+    }
+}

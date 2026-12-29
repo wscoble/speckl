@@ -1,0 +1,134 @@
+speck K8sFinalizers {
+    // Finalizers and deletion for one object plus one external resource.
+    // The controller adds its finalizer before creating the external resource.
+    // DELETE with a finalizer sets deletionTimestamp and leaves the object in storage.
+    // After deletionTimestamp is set, a new finalizer cannot be added.
+    // The controller cleans up the external resource, then removes its finalizer.
+    // The object is removed from storage only when no finalizer remains.
+
+    state {
+        exists: Bool
+        deletionTimestamp: Bool
+        finalizer: Bool
+        externalResource: Bool
+    }
+
+    init {
+        exists := false
+        deletionTimestamp := false
+        finalizer := false
+        externalResource := false
+    }
+
+    invariant FinalizerKeepsObject {
+        (not finalizer) or exists
+    }
+
+    invariant ExternalRequiresFinalizer {
+        (not externalResource) or finalizer
+    }
+
+    invariant ExternalRequiresObject {
+        (not externalResource) or exists
+    }
+
+    invariant DeletionImpliesExists {
+        (not deletionTimestamp) or exists
+    }
+
+    invariant GoneMeansClean {
+        exists or ((not finalizer) and (not externalResource) and (not deletionTimestamp))
+    }
+
+    action Create {
+        require not exists
+        exists := true
+        deletionTimestamp := false
+        finalizer := false
+        externalResource := false
+    }
+
+    action AddFinalizer {
+        require exists
+        require not deletionTimestamp
+        require not finalizer
+        finalizer := true
+    }
+
+    action CreateExternal {
+        require exists
+        require finalizer
+        require not deletionTimestamp
+        require not externalResource
+        externalResource := true
+    }
+
+    action DeleteWithoutFinalizer {
+        require exists
+        require not finalizer
+        require not externalResource
+        exists := false
+        deletionTimestamp := false
+    }
+
+    action DeleteWithFinalizer {
+        require exists
+        require finalizer
+        require not deletionTimestamp
+        deletionTimestamp := true
+    }
+
+    action CleanupExternal {
+        require exists
+        require deletionTimestamp
+        require finalizer
+        require externalResource
+        externalResource := false
+    }
+
+    action RemoveFinalizer {
+        require exists
+        require deletionTimestamp
+        require finalizer
+        require not externalResource
+        finalizer := false
+    }
+
+    action RemoveFromStorage {
+        require exists
+        require deletionTimestamp
+        require not finalizer
+        exists := false
+        deletionTimestamp := false
+    }
+
+    next:
+        Create
+        | AddFinalizer
+        | CreateExternal
+        | DeleteWithoutFinalizer
+        | DeleteWithFinalizer
+        | CleanupExternal
+        | RemoveFinalizer
+        | RemoveFromStorage
+
+    verify Always(FinalizerKeepsObject) {
+        depth 8
+    }
+
+    verify Always(ExternalRequiresFinalizer) {
+        depth 8
+    }
+
+    verify Always(ExternalRequiresObject) {
+        depth 8
+    }
+
+    verify Always(DeletionImpliesExists) {
+        depth 8
+    }
+
+    verify Always(GoneMeansClean) {
+        depth 8
+    }
+}

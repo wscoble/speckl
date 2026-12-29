@@ -15,7 +15,13 @@
     "SQLiteWAL": "SQLiteWAL.ts(264,32): error TS1005: ';' expected.",
     "tef": "TEF.ts(301,22): error TS1005: ',' expected.",
     "TigerBeetleLedger": "TigerBeetleLedger.ts(247,11): error TS2304: Cannot find name 'AccountBalanceInvariant'.",
-    "HeaderAuthGate": "HeaderAuthGate.ts(139,11): error TS2304: Cannot find name 'ShipNeedsApproval'."
+    "HeaderAuthGate": "HeaderAuthGate.ts(139,11): error TS2304: Cannot find name 'ShipNeedsApproval'.",
+    "K8sApiObjectLifecycle": "K8sApiObjectLifecycle.ts(221,11): error TS2304: Cannot find name 'StageInRange'.",
+    "K8sControllerReconcile": "K8sControllerReconcile.ts(276,11): error TS2304: Cannot find name 'ObservedGenerationBound'.",
+    "K8sFinalizers": "K8sFinalizers.ts(191,11): error TS2304: Cannot find name 'FinalizerKeepsObject'.",
+    "K8sGarbageCollection": "K8sGarbageCollection.ts(216,11): error TS2304: Cannot find name 'PolicyInRange'.",
+    "K8sPodLifecycle": "K8sPodLifecycle.ts(427,11): error TS2304: Cannot find name 'PhaseInRange'.",
+    "K8sWorkOrderOperator": "K8sWorkOrderOperator.ts(280,11): error TS2304: Cannot find name 'StageInRange'."
   },
   "agent": {
     "AgentPolicy": "agent/AgentPolicy.ts(156,11): error TS2304: Cannot find name 'PrNeedsApproval'.",
@@ -57,7 +63,13 @@
     "TigerBeetleLedger": "elm.json says \"elm-version\": \"0.19.2\"; no such Elm release (0.19.1 is current)",
     "ToggleSwitch": "elm.json says \"elm-version\": \"0.19.2\"; no such Elm release (0.19.1 is current)",
     "TwoPhaseCommit": "elm.json says \"elm-version\": \"0.19.2\"; no such Elm release (0.19.1 is current)",
-    "tef": "elm.json says \"elm-version\": \"0.19.2\"; no such Elm release (0.19.1 is current)"
+    "tef": "elm.json says \"elm-version\": \"0.19.2\"; no such Elm release (0.19.1 is current)",
+    "K8sApiObjectLifecycle": "elm.json says \"elm-version\": \"0.19.2\"; no such Elm release (0.19.1 is current)",
+    "K8sControllerReconcile": "elm.json says \"elm-version\": \"0.19.2\"; no such Elm release (0.19.1 is current)",
+    "K8sFinalizers": "elm.json says \"elm-version\": \"0.19.2\"; no such Elm release (0.19.1 is current)",
+    "K8sGarbageCollection": "elm.json says \"elm-version\": \"0.19.2\"; no such Elm release (0.19.1 is current)",
+    "K8sPodLifecycle": "elm.json says \"elm-version\": \"0.19.2\"; no such Elm release (0.19.1 is current)",
+    "K8sWorkOrderOperator": "elm.json says \"elm-version\": \"0.19.2\"; no such Elm release (0.19.1 is current)"
   },
   "protobuf": {
     "AccountLedger": "account_ledger.proto: \"PendingTransfer\" is not defined.",

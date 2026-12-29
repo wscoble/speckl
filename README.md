@@ -156,6 +156,12 @@ Formal methods specs from a toggle switch through Raft consensus:
 | AgentPolicy | agent { } → AGENTS.md, tools, hooks, HITL/HNTL signals |
 | DeployGate | Call-bound sign-off: `bind call on approve` covers one exact deploy, once |
 | PodcastPublishing | Host-approved metadata automation (HITL await); [README](examples/PodcastPublishing.md) |
+| K8sApiObjectLifecycle | Kubernetes API object lifecycle: admission, generation, resourceVersion |
+| K8sControllerReconcile | controller-runtime reconcile loop, work queue, leader election |
+| K8sFinalizers | Finalizers, deletionTimestamp, and storage removal |
+| K8sGarbageCollection | Owner references with Background, Foreground, and Orphan GC |
+| K8sPodLifecycle | Pod phases, probes, restartPolicy, graceful termination |
+| K8sWorkOrderOperator | WorkOrder operator tying reconcile, status, and finalizers; [README](examples/KubernetesLifecycle.md) |
 
 Browse all in [examples/](examples/).
 
