@@ -56,7 +56,7 @@ speck ToggleSwitch {
 
 **Init** sets the initial state — the switch starts off.
 
-**Invariant** declares a property that must hold in every reachable state. `isOn in {true, false}` looks trivial, but invariants become critical in distributed systems (see Raft).
+**Invariant** declares a property that must hold in every reachable state. `isOn in {true, false}` looks trivial, but invariants become critical in distributed systems (see Raft). `never Name { condition }` is the same member with the condition negated: the condition must never hold. Invariants declared on a machine that contains an inline `spatial` block spill over into Spatial; geometric invariants such as `never MeshIntact { mesh.broken }` are checked by `speckl spatial`, not Z3.
 
 **Actions** are the only way to change state:
 - `require` is a guard — the action fails if the condition isn't met

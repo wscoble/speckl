@@ -45,7 +45,7 @@ export function parseConstraintColonBlock(lines: string[], startIndex: number): 
       nl.startsWith('action ') || nl.startsWith('event ') ||
       nl.startsWith('interface ') || nl.startsWith('provenance ') ||
       nl.startsWith('bom ') || nl === '}' ||
-      nl.startsWith('next:') || nl.startsWith('invariant ')
+      nl.startsWith('next:') || nl.startsWith('invariant ') || nl.startsWith('never ')
     ) {
       break;
     }
@@ -115,7 +115,7 @@ export function parseConstraintAnyForm(lines: string[], startIndex: number): Con
           nl.startsWith('action ') || nl.startsWith('event ') ||
           nl.startsWith('interface ') || nl.startsWith('provenance ') ||
           nl.startsWith('bom ') || nl.startsWith('}') ||
-          nl.startsWith('next:') || nl.startsWith('invariant ')) {
+          nl.startsWith('next:') || nl.startsWith('invariant ') || nl.startsWith('never ')) {
         break;
       }
       continuationLines.push(nl);

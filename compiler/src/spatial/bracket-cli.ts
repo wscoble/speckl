@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { bracketSpatial, branchSpatial, freezeSpatial, replaySpatial, type SpatialBracket } from './bracket.js';
-import { extractSpatialBlock } from './input.js';
+import { extractSpatialBlock, inheritedSpatialInvariants } from './input.js';
 
 const usage = `Usage: speckl spatial
   bracket <model> --context <json> --potential <json> --seed N --count N -o <sheet.json> [--inline]
@@ -41,7 +41,8 @@ export function runBracket(args: string[]): void {
     if (command === 'branch') return branchSpatial(read(file), { ...parameters, vary: String(values.vary).split(',') });
     const text = readFileSync(file, 'utf8');
     const source = values.inline ? extractSpatialBlock(text, file) : text;
-    return bracketSpatial(source, read(String(values.context)), read(String(values.potential)), parameters);
+    const invariants = values.inline ? inheritedSpatialInvariants(text, file) : [];
+    return bracketSpatial(source, read(String(values.context)), read(String(values.potential)), parameters, invariants);
   }
   const result = generate();
   // An exploration must never overwrite its input, parent lock or prior selection.

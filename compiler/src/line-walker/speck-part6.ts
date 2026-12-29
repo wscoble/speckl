@@ -306,7 +306,7 @@ export function parseVerifyColonBlock(lines: string[], startIndex: number): Veri
       nl.startsWith('action ') || nl.startsWith('event ') ||
       nl.startsWith('interface ') || nl.startsWith('provenance ') ||
       nl.startsWith('bom ') || nl === '}' ||
-      nl.startsWith('next:') || nl.startsWith('invariant ')
+      nl.startsWith('next:') || nl.startsWith('invariant ') || nl.startsWith('never ')
     ) {
       break;
     }

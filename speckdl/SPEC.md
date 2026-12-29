@@ -41,7 +41,7 @@ speck Name {
 }
 ```
 
-Members are drawn from: `state`, `init`, `invariant`, `action`, `next`,
+Members are drawn from: `state`, `init`, `invariant`, `never`, `action`, `next`,
 `constraint`, `verify`, `event`, `type`, `import`, `interface`, `service`,
 `oneof`, `transition`, `input`, `output`, and the provenance/BOM primitives:
 `provenance`, `review`, `derives`, `satisfies`, `author`, `source`, and `bom`.
@@ -89,6 +89,7 @@ speck ToggleSwitch {
 | `state { ... }` | State variable declarations: `name: Type`. Collections: `List(T)`, `Set(T)`, `Map(K, V)`. Nullable: `T | null`. |
 | `init { ... }` | Initial state: `var := expr` (assignment form; `==` is also accepted in source but is not captured by the parser — prefer `:=`). |
 | `invariant Name { ... }` | Properties that must hold in every reachable state. |
+| `never Name { ... }` | Sugar for `invariant Name { not (condition) }`: the named condition must never hold. |
 | `action Name(params) { ... }` | State transitions. `require` is a guard; `:=` assigns; `return` makes results observable. |
 | `next: A | B | C` | Which actions may fire — nondeterministic choice, as in TLA+. |
 

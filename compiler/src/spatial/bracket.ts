@@ -1,11 +1,13 @@
 /** Deterministic design exploration for static Spatial render pins. */
 import { createHash } from 'node:crypto';
 import { compileSpatial, SpatialCompileError, validateContext, type SpatialModel, type SpatialCompileContext, type SpatialValue } from './index.js';
+import { assertSpatialMeshIntact, SpatialMeshError } from './mesh.js';
+import type { SpatialInvariant } from './invariants.js';
 
 type Pins = Record<string, number>;
 type Channel = Pins[] | { pin: string; min: number; max: number; step: number };
 export interface SpatialPotential { version: 1; channels: Record<string, Channel> }
-interface Recipe { source: string; context: SpatialCompileContext; potential: SpatialPotential }
+interface Recipe { source: string; context: SpatialCompileContext; potential: SpatialPotential; invariants: SpatialInvariant[] }
 interface Draw { seed: number; index: number; vary: string[] }
 interface Options { seed: number; count: number }
 interface Archive { version: 1; sampler: 'sha256-u32-v1'; recipe: Recipe; history: Draw[]; digest: string }
@@ -60,10 +62,10 @@ function sample(draw: Draw, name: string, size: number): number {
 }
 
 function prepare(recipe: Recipe) {
-  check(shape(recipe, ['source', 'context', 'potential']) && typeof recipe.source === 'string', 'invalid recipe');
-  const { source, potential } = recipe;
+  check(shape(recipe, ['source', 'context', 'potential', 'invariants']) && typeof recipe.source === 'string' && Array.isArray(recipe.invariants), 'invalid recipe');
+  const { source, potential, invariants } = recipe;
   const context = validateContext(recipe.context);
-  const base = compileSpatial(source, context);
+  const base = compileSpatial(source, context, 'model.spatial', invariants);
   const used = new Set<string>();
   for (const v of [...base.dye, ...base.parts.flatMap(p => Object.values(p.args))]) {
     if (typeof v !== 'string' || !v.startsWith('outputs.')) continue;
@@ -114,7 +116,7 @@ function prepare(recipe: Recipe) {
       local.graphs[part].nodes[0].state = { ...local.graphs[part].nodes[0].state, [field]: value };
     }
     // Reuse Spatial's own units, ranges, render permissions and socket checks.
-    const model = compileSpatial(source, local);
+    const model = compileSpatial(source, local, 'model.spatial', invariants);
     const pattern = local.patterns[model.pattern];
     function resolveValue(v: SpatialValue): number {
       if (typeof v === 'number') return v;
@@ -127,6 +129,11 @@ function prepare(recipe: Recipe) {
     }
     model.dye = model.dye.map(resolveValue);
     for (const part of model.parts) for (const key of Object.keys(part.args)) part.args[key] = resolveValue(part.args[key]);
+    try { assertSpatialMeshIntact(model); }
+    catch (error) {
+      if (error instanceof SpatialMeshError) throw new SpatialCompileError('model.spatial', 1, error.message);
+      throw error;
+    }
     return model;
   }
   function draw(previous: Pins, step: Draw): SpatialCandidate {
@@ -176,8 +183,8 @@ function sheet(generator: Generator, recipe: Recipe, history: Draw[], pins: Pins
 }
 
 /** Source is a standalone model or the body returned by extractSpatialBlock. */
-export function bracketSpatial(source: string, context: SpatialCompileContext, potential: SpatialPotential, options: Options): SpatialBracket {
-  const recipe: Recipe = JSON.parse(canonical({ source, context, potential }));
+export function bracketSpatial(source: string, context: SpatialCompileContext, potential: SpatialPotential, options: Options, invariants: SpatialInvariant[] = []): SpatialBracket {
+  const recipe: Recipe = JSON.parse(canonical({ source, context, potential, invariants }));
   const generator = prepare(recipe);
   return sheet(generator, recipe, [], {}, generator.names, options);
 }

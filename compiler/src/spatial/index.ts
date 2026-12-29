@@ -1,4 +1,5 @@
 /** Read-only compiler for Spatial v1 companion text models. */
+import { checkSpatialInvariants, lowerNever, parseSpatialInvariantHeader, type SpatialInvariant } from './invariants.js';
 export type SpatialPinType = 'mm' | 'count' | 'pct' | 'rgb';
 export interface SpatialArticle { pattern: string; init: readonly string[] }
 export interface SpatialPattern { model: string; cut_mm: number; thickness_mm: number }
@@ -47,9 +48,11 @@ const rules: Record<ValueKind, { suffix: string; min: number; max: number; integ
 const identifier = /^[A-Za-z][A-Za-z0-9_]*(?::[LR])?$/;
 const own = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k);
 
-export function compileSpatial(text: string, context: SpatialCompileContext, file = 'model.spatial'): SpatialModel {
+export function compileSpatial(text: string, context: SpatialCompileContext, file = 'model.spatial', inherited: readonly SpatialInvariant[] = []): SpatialModel {
   let line = 0, model: { version: 1; name: string; pattern: string; dye?: SpatialValue[] } | undefined;
   let contract: SpatialContract | undefined, closed = false;
+  let invKind: 'invariant' | 'never' | undefined, invName = '', invExpr = '';
+  const declared: SpatialInvariant[] = [...inherited];
   const parts = new Map<string, SpatialPart>();
   const fail = (message: string): never => { throw new SpatialCompileError(file, line, message); };
   const require: (condition: unknown, message: string) => asserts condition = (condition, message) => { if (!condition) fail(message); };
@@ -110,7 +113,27 @@ export function compileSpatial(text: string, context: SpatialCompileContext, fil
       model = { version: 1, name: header[1], pattern: header[2] };
       continue;
     }
+    if (invKind) {
+      if (row === '}') {
+        require(!!invExpr, 'invariant expression is empty');
+        declared.push({ name: invName, expr: lowerNever(invKind, invExpr) });
+        invKind = undefined; invExpr = '';
+        continue;
+      }
+      require(!invExpr, 'invariant expression must be one line');
+      invExpr = row;
+      continue;
+    }
     if (row === '}') { closed = true; continue; }
+    let header: ReturnType<typeof parseSpatialInvariantHeader> = null;
+    try { header = parseSpatialInvariantHeader(row); }
+    catch (error) { fail(error instanceof Error ? error.message : String(error)); }
+    if (header) {
+      require(!declared.some(inv => inv.name === header!.name), `duplicate invariant ${header.name}`);
+      if (header.inline) declared.push({ name: header.name, expr: lowerNever(header.kind, header.inline) });
+      else { invKind = header.kind; invName = header.name; invExpr = ''; }
+      continue;
+    }
     const [tag, kind, ...args] = row.split(/\s+/);
     if (tag === 'dye') {
       require(!model.dye && args.length === 2, 'expected one RGB triple');
@@ -148,6 +171,11 @@ export function compileSpatial(text: string, context: SpatialCompileContext, fil
     require(seen.size === Object.keys(schema).length, `missing arguments for ${id}`);
     parts.set(id, part);
   }
+  require(!invKind, 'unclosed invariant block');
   require(!!model && closed && !!model.dye && parts.size > 0, 'incomplete model');
-  return { version: 1, name: model.name, pattern: model.pattern, dye: model.dye, parts: [...parts.values()] };
+  const compiled = { version: 1 as const, name: model.name, pattern: model.pattern, dye: model.dye, parts: [...parts.values()] };
+  // SpeckDL invariants spill into Spatial. The mesh must never be broken.
+  try { checkSpatialInvariants(compiled, context, declared); }
+  catch (error) { fail(error instanceof Error ? error.message : String(error)); }
+  return compiled;
 }

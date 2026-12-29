@@ -33,7 +33,7 @@ export function parseMemberBlock(lines: string[], startIndex: number, actionName
   if (firstLine.startsWith('action ')) {
     return parseActionBlockMultiline(lines, startIndex, startBraceCount);
   }
-  if (firstLine.startsWith('invariant ')) {
+  if (firstLine.startsWith('invariant ') || firstLine.startsWith('never ')) {
     return parseInvariantBlockMultiline(lines, startIndex, startBraceCount);
   }
   if (firstLine.startsWith('component ')) throw componentRemoved(firstLine, startIndex);

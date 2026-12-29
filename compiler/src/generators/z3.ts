@@ -96,7 +96,10 @@ function emitZ3(speck: SpeckNode, options: Z3Options): string {
         name: (m as { name: string }).name,
         statements: [{ type: 'require' as const, expr: (m as { expr: string }).expr }],
       }));
-  const allInvariants = [...sourceInvariants, ...invariants];
+  const declaredInvariants = [...sourceInvariants, ...invariants];
+  const geometric = (expr: string) => /\bmesh\.[A-Za-z_][A-Za-z0-9_]*\b/.test(expr);
+  const spatialInvariants = declaredInvariants.filter(inv => inv.statements.some(s => s.type === 'require' && geometric(s.expr)));
+  const allInvariants = declaredInvariants.filter(inv => !spatialInvariants.includes(inv));
   
   // next: transition relation (first-class AST member). An unknown action
   // name used to be filtered out silently, which could leave only the
@@ -250,6 +253,17 @@ function emitZ3(speck: SpeckNode, options: Z3Options): string {
     for (const v of stateVars) {
       const sort = z3Sort(v.typeExpr);
       lines.push(`(declare-const ${v.name}_post ${sort})`);
+    }
+  }
+
+  // Geometric invariants spill into Spatial and are not Z3 obligations.
+  // They are recorded here so they are not silently dropped; `speckl spatial`
+  // checks them fail-closed.
+  if (spatialInvariants.length > 0) {
+    lines.push('');
+    lines.push('; --- Spatial invariants (checked by speckl spatial, not Z3) ---');
+    for (const inv of spatialInvariants) {
+      lines.push(`; spatial-invariant ${inv.name}: checked by speckl spatial, not Z3`);
     }
   }
 

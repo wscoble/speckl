@@ -205,7 +205,7 @@ export function parseSpeck(lines: string[], startIndex: number): SpeckNode | nul
     // Check for block-opening members (those that open braces on the same line)
     const blockStarters = ['state:', 'init:', 'action ', 'event ', 'provenance ', 'bom ', 'interface ',
       'state {', 'init {', 'verify ', 'constraint ', 'input:', 'output:', 'service ', 'oneof ', 'transition ',
-      'state as ', 'type ', 'component ', 'invariant ', 'agent {', 'agent '];
+      'state as ', 'type ', 'component ', 'invariant ', 'never ', 'agent {', 'agent '];
     const isBlockStarter = blockStarters.some(s => line.startsWith(s));
 
     // Handle single-line metadata members that aren't block-starters:
@@ -278,7 +278,7 @@ export function parseSpeck(lines: string[], startIndex: number): SpeckNode | nul
               nextLine.startsWith('interface ') || nextLine.startsWith('provenance ') ||
               nextLine.startsWith('service ') || nextLine.startsWith('bom ') ||
               nextLine.startsWith('}') ||
-              nextLine.startsWith('next:') || nextLine.startsWith('invariant ') || nextLine.startsWith('agent ')) {
+              nextLine.startsWith('next:') || nextLine.startsWith('invariant ') || nextLine.startsWith('never ') || nextLine.startsWith('agent ')) {
             break;
           }
           i++;

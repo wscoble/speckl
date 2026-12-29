@@ -94,15 +94,16 @@ export function parseInitBlockMultiline(lines: string[], startIndex: number, sta
  */
 export function parseInvariantBlockMultiline(lines: string[], startIndex: number, startBraceCount: number): InvariantMemberNode {
   const firstLine = lines[startIndex].trim();
-  const headerMatch = firstLine.match(/^invariant\s+([\w\s]+?)\s*\{/);
-  const name = headerMatch ? headerMatch[1].trim() : `invariant_${startIndex + 1}`;
+  const headerMatch = firstLine.match(/^(invariant|never)\s+([\w\s]+?)\s*\{/);
+  const name = headerMatch ? headerMatch[2].trim() : `invariant_${startIndex + 1}`;
   const endIndex = findBlockEnd(lines, startIndex + 1, startBraceCount);
   const body = lines
     .slice(startIndex + 1, endIndex)
     .map((l) => l.trim())
     .filter((l) => l && !l.startsWith('//') && !l.startsWith('/*'))
     .join(' ');
-  return { type: 'invariant', name, expr: body.trim() };
+  const expr = body.trim();
+  return { type: 'invariant', name, expr: headerMatch?.[1] === 'never' ? `not (${expr})` : expr };
 }
 
 /** Keep a line break after a `//` comment so the next statement is not commented out. */
