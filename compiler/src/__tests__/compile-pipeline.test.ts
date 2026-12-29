@@ -139,7 +139,12 @@ describe('in-process pipeline matches the CLI', () => {
 // tef/TEF.ir.smt2, and the change is one skip comment that now names one
 // fewer undeclared identifier ("empty" is known); no verdict changed
 // (checked against z3 4.16.0 and 5.1.0).
-const OUTPUT_SHA256 = '477e1db5d6790dd8c395becc2b577f9a1f4e0dd15ff553e0181a53e5449968bf';
+// Moved again when the Kubernetes lifecycle examples joined the digest set:
+// K8sApiObjectLifecycle, K8sControllerReconcile, K8sFinalizers,
+// K8sGarbageCollection, K8sPodLifecycle, and K8sWorkOrderOperator.
+// Moved again when K8sControllerReconcile and K8sPodLifecycle verify blocks
+// went from depth 8 to depth 15 (control diameters 9 and 12).
+const OUTPUT_SHA256 = '7431a2906320531c7dd3895662c49c63435c4f733878c38324f60e9a0b800831';
 
 
 describe('example output baseline', () => {

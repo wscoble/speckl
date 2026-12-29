@@ -1034,7 +1034,7 @@ describe('n8n examples and docs', () => {
   const names = readdirSync(examplesDir).filter(f => f.endsWith('.speckdl')).sort();
 
   it('compiles every example, or stops with no n8n file when an expression does not translate', () => {
-    const translates = new Set(['AgentPolicy.speckdl', 'ClaudeCodePolicy.speckdl', 'DeployGate.speckdl', 'HeaderAuthGate.speckdl', 'PodcastPublishing.speckdl', 'ReviewGate.speckdl']);
+    const translates = new Set(['AgentPolicy.speckdl', 'ClaudeCodePolicy.speckdl', 'DeployGate.speckdl', 'HeaderAuthGate.speckdl', 'K8sApiObjectLifecycle.speckdl', 'K8sControllerReconcile.speckdl', 'K8sFinalizers.speckdl', 'K8sGarbageCollection.speckdl', 'K8sPodLifecycle.speckdl', 'K8sWorkOrderOperator.speckdl', 'PodcastPublishing.speckdl', 'ReviewGate.speckdl']);
     for (const name of names) {
       const out = freshOut();
       if (!translates.has(name)) {

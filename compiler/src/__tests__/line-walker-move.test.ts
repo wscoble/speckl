@@ -24,7 +24,7 @@ function outline(): string {
   return rows.join('\n');
 }
 
-const OUTLINE_SHA256 = '6077a5ed60c44f7c63df347f1abbd2ed960cc657899810576c6cdb83f75a0cb3';
+const OUTLINE_SHA256 = '6c19bcd8cf9b5198514c58ae91c46c129b251fa9151c2705e41175af698c7a8c';
 const goldenPath = fileURLToPath(new URL('./fixtures/line-walker-outline.txt', import.meta.url));
 
 describe('line walker move', () => {

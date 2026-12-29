@@ -1,0 +1,248 @@
+speck K8sWorkOrderOperator {
+    // Small custom operator that ties the lifecycle pieces together.
+    // A WorkOrder custom resource is admitted, persisted, and reconciled.
+    // The controller adds its finalizer before creating the external worker,
+    // writes Ready with observedGeneration, and on delete cleans the worker
+    // before removing the finalizer.
+    //
+    // stage: 0 Absent, 1 Admitted, 2 Live, 3 Terminating, 4 Gone
+
+    state {
+        stage: Nat
+        persisted: Bool
+        generation: Nat
+        resourceVersion: Nat
+        observedGeneration: Nat
+        specTask: Nat
+        statusReady: Bool
+        finalizer: Bool
+        deletionTimestamp: Bool
+        externalWorker: Bool
+        isLeader: Bool
+        queued: Bool
+    }
+
+    init {
+        stage := 0
+        persisted := false
+        generation := 0
+        resourceVersion := 0
+        observedGeneration := 0
+        specTask := 0
+        statusReady := false
+        finalizer := false
+        deletionTimestamp := false
+        externalWorker := false
+        isLeader := false
+        queued := false
+    }
+
+    invariant StageInRange {
+        stage <= 4
+    }
+
+    invariant ObservedGenerationBound {
+        observedGeneration <= generation
+    }
+
+    invariant FinalizerKeepsObject {
+        (not finalizer) or persisted
+    }
+
+    invariant WorkerRequiresFinalizer {
+        (not externalWorker) or finalizer
+    }
+
+    invariant ReadyImpliesCaughtUp {
+        (not statusReady) or (observedGeneration == generation)
+    }
+
+    invariant ReadyImpliesWorker {
+        (not statusReady) or externalWorker
+    }
+
+    invariant TerminatingHasDeletionTimestamp {
+        (stage != 3) or deletionTimestamp
+    }
+
+    invariant GoneIsClean {
+        (stage != 4) or ((not persisted) and (not finalizer) and (not externalWorker))
+    }
+
+    action BecomeLeader {
+        require not isLeader
+        isLeader := true
+    }
+
+    action AdmitAndPersist {
+        require stage == 0
+        require not persisted
+        persisted := true
+        stage := 2
+        generation := 1
+        resourceVersion := 1
+        specTask := 1
+        queued := true
+        statusReady := false
+        observedGeneration := 0
+    }
+
+    action UpdateSpec {
+        require persisted
+        require stage == 2
+        require not deletionTimestamp
+        specTask := specTask + 1
+        generation := generation + 1
+        resourceVersion := resourceVersion + 1
+        statusReady := false
+        queued := true
+    }
+
+    action StartReconcile {
+        require isLeader
+        require queued
+        require persisted
+        queued := false
+    }
+
+    action AddFinalizer {
+        require isLeader
+        require persisted
+        require stage == 2
+        require not deletionTimestamp
+        require not finalizer
+        finalizer := true
+        resourceVersion := resourceVersion + 1
+    }
+
+    action CreateWorker {
+        require isLeader
+        require persisted
+        require finalizer
+        require not deletionTimestamp
+        require not externalWorker
+        externalWorker := true
+    }
+
+    action WriteReadyStatus {
+        require isLeader
+        require persisted
+        require stage == 2
+        require externalWorker
+        require not deletionTimestamp
+        statusReady := true
+        observedGeneration := generation
+        resourceVersion := resourceVersion + 1
+    }
+
+    action ReconcileNoop {
+        require isLeader
+        require persisted
+        require statusReady
+        require observedGeneration == generation
+        require externalWorker
+        require not deletionTimestamp
+        statusReady := true
+    }
+
+    action RequestDelete {
+        require persisted
+        require stage == 2
+        require finalizer
+        deletionTimestamp := true
+        stage := 3
+        statusReady := false
+        queued := true
+        resourceVersion := resourceVersion + 1
+    }
+
+    action DeleteWithoutFinalizer {
+        require persisted
+        require stage == 2
+        require not finalizer
+        require not externalWorker
+        persisted := false
+        stage := 4
+        statusReady := false
+        queued := false
+        deletionTimestamp := false
+    }
+
+    action CleanupWorker {
+        require isLeader
+        require persisted
+        require deletionTimestamp
+        require finalizer
+        require externalWorker
+        externalWorker := false
+    }
+
+    action RemoveFinalizer {
+        require isLeader
+        require persisted
+        require deletionTimestamp
+        require finalizer
+        require not externalWorker
+        finalizer := false
+        resourceVersion := resourceVersion + 1
+    }
+
+    action RemoveFromStorage {
+        require persisted
+        require deletionTimestamp
+        require not finalizer
+        require not externalWorker
+        persisted := false
+        deletionTimestamp := false
+        stage := 4
+        statusReady := false
+        queued := false
+    }
+
+    next:
+        BecomeLeader
+        | AdmitAndPersist
+        | UpdateSpec
+        | StartReconcile
+        | AddFinalizer
+        | CreateWorker
+        | WriteReadyStatus
+        | ReconcileNoop
+        | RequestDelete
+        | DeleteWithoutFinalizer
+        | CleanupWorker
+        | RemoveFinalizer
+        | RemoveFromStorage
+
+    verify Always(StageInRange) {
+        depth 8
+    }
+
+    verify Always(ObservedGenerationBound) {
+        depth 8
+    }
+
+    verify Always(FinalizerKeepsObject) {
+        depth 8
+    }
+
+    verify Always(WorkerRequiresFinalizer) {
+        depth 8
+    }
+
+    verify Always(ReadyImpliesCaughtUp) {
+        depth 8
+    }
+
+    verify Always(ReadyImpliesWorker) {
+        depth 8
+    }
+
+    verify Always(TerminatingHasDeletionTimestamp) {
+        depth 8
+    }
+
+    verify Always(GoneIsClean) {
+        depth 8
+    }
+}

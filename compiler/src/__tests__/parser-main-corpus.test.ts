@@ -72,7 +72,7 @@ function outlineExamples(): string {
   return JSON.stringify(out);
 }
 
-const CORPUS_SHA256 = '4d303e7ad7e538ab9b070af647962218e03dea9ea241463e6323a6f0c2e28102';
+const CORPUS_SHA256 = 'cbc4cdb5389e8761cff6399c36143f26bb7c1e9d9b86c8558b0b503f54d79ba3';
 
 describe('example corpus', () => {
   it('matches the line-walker outline of every example', () => {
