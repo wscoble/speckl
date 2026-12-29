@@ -1,8 +1,10 @@
 # Kubernetes BMC depth benchmark
 
 Times each `verify Always(...)` block in the six Kubernetes SpeckDL examples
-at BMC depths 8, 15, 20, and 25. Committed specs still say `depth 8`; this
-folder only measures what happens if those depths change.
+at BMC depths 8, 15, 20, and 25. After review, committed depths are
+`depth 15` for `K8sControllerReconcile` and `K8sPodLifecycle` (control
+diameters 9 and 12) and `depth 8` for the other four specs. This folder
+records the measurements that led to that choice.
 
 ## Run
 
@@ -46,5 +48,6 @@ control skeleton.
 | `results.json` | Raw per-verify timings, reachability, recommendations |
 | `results.md` | Tables and recommended depth per verify |
 
-Do not change committed `depth` values in the `.speckdl` files until the
-owner picks a depth from these results.
+Committed depths follow the summary recommendation in [results.md](results.md):
+15 for Controller and Pod, 8 for the rest. Unbounded counters remain
+incomplete at any finite depth.

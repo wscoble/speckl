@@ -381,50 +381,50 @@ speck K8sPodLifecycle {
         | FinishFailedPod
 
     verify Always(PhaseInRange) {
-        depth 8
+        depth 15
     }
 
     verify Always(ContainerStateInRange) {
-        depth 8
+        depth 15
     }
 
     verify Always(RestartPolicyInRange) {
-        depth 8
+        depth 15
     }
 
     verify Always(ReadyImpliesRunning) {
-        depth 8
+        depth 15
     }
 
     verify Always(ReadyImpliesContainerRunning) {
-        depth 8
+        depth 15
     }
 
     verify Always(ReadyImpliesStartup) {
-        depth 8
+        depth 15
     }
 
     verify Always(LiveImpliesStartup) {
-        depth 8
+        depth 15
     }
 
     verify Always(SucceededNotReady) {
-        depth 8
+        depth 15
     }
 
     verify Always(FailedNotReady) {
-        depth 8
+        depth 15
     }
 
     verify Always(TerminatedNotReady) {
-        depth 8
+        depth 15
     }
 
     verify Always(SigkillAfterGrace) {
-        depth 8
+        depth 15
     }
 
     verify Always(SigtermAfterPreStop) {
-        depth 8
+        depth 15
     }
 }

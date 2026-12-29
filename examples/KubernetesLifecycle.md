@@ -161,10 +161,12 @@ These models stay inside current SpeckDL and the Z3 backend:
 - Named `verify Always(Invariant)` blocks currently generate TypeScript
   that references the invariant name as a value. The same pattern is
   already recorded for ReviewGate and other examples.
-- Current verify blocks use `depth 8`. That is a BMC bound, not an
-  unbounded proof. Specs with unbounded counters (generation,
-  resourceVersion, backoff, restarts) stay incomplete at any finite
-  depth. See [bench/k8s-bmc/results.md](bench/k8s-bmc/results.md).
+- Chosen BMC depths (from [bench/k8s-bmc/](bench/k8s-bmc/)):
+  `K8sControllerReconcile` and `K8sPodLifecycle` use `depth 15` because
+  their control diameters are 9 and 12; the other four specs stay at
+  `depth 8`. That is still a BMC bound, not an unbounded proof. Specs
+  with unbounded counters (generation, resourceVersion, backoff,
+  restarts) stay incomplete at any finite depth.
 
 ## Try it
 

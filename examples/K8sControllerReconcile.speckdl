@@ -208,30 +208,30 @@ speck K8sControllerReconcile {
         | ReconcileError
 
     verify Always(ObservedGenerationBound) {
-        depth 8
+        depth 15
     }
 
     verify Always(LastResultInRange) {
-        depth 8
+        depth 15
     }
 
     verify Always(BackoffAtLeastOne) {
-        depth 8
+        depth 15
     }
 
     verify Always(ReadyNotDegraded) {
-        depth 8
+        depth 15
     }
 
     verify Always(ReadyImpliesCaughtUp) {
-        depth 8
+        depth 15
     }
 
     verify Always(ReadyImpliesStatusMatchesSpec) {
-        depth 8
+        depth 15
     }
 
     verify Always(ProcessingRequiresLeader) {
-        depth 8
+        depth 15
     }
 }

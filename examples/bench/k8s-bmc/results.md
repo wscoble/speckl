@@ -6,7 +6,7 @@ Solver: Z3 version 4.8.12 - 64 bit
 
 Depths: 8, 15, 20, 25. Z3 per-obligation timeout: 180s. Nat cap for BFS: 8.
 
-Committed verify blocks still say `depth 8`. This benchmark rewrites depths only in temp copies.
+Committed depths after review: Controller and Pod at `depth 15` (control diameters 9 and 12); the other four specs at `depth 8`. This run rewrites depths only in temp copies for timing.
 
 ## Method
 
@@ -321,12 +321,12 @@ Status is PASS when Z3 returns the expected unsat (no counterexample within dept
 
 None. Every obligation PASSed at every measured depth.
 
-## Summary recommendation
+## Chosen depths (approved)
 
-Do not treat depth 8 as an unbounded proof. For interview demos, prefer a depth that covers the deepest milestone and, when the control state is finite, the control diameter.
+Do not treat these depths as an unbounded proof. Controller and Pod use 15 because their control diameters are 9 and 12; the other four stay at 8. Unbounded counters remain incomplete at any finite depth.
 
-| Spec | Suggested depth for all verifies | Why |
-|------|--------------------------------:|-----|
+| Spec | Chosen depth for all verifies | Why |
+|------|------------------------------:|-----|
 | K8sApiObjectLifecycle | 8 | deepest milestone 6; control diameter 4; unbounded counters remain incomplete at any finite depth |
 | K8sControllerReconcile | 15 | deepest milestone 5; control diameter 9; unbounded counters remain incomplete at any finite depth |
 | K8sFinalizers | 8 | finite diameter 4; deepest milestone 7 |

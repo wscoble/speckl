@@ -142,7 +142,9 @@ describe('in-process pipeline matches the CLI', () => {
 // Moved again when the Kubernetes lifecycle examples joined the digest set:
 // K8sApiObjectLifecycle, K8sControllerReconcile, K8sFinalizers,
 // K8sGarbageCollection, K8sPodLifecycle, and K8sWorkOrderOperator.
-const OUTPUT_SHA256 = 'e67d255c9fde65a5dc0105f5e90a6b8f579d3f9d428435ed5a7ba1fc057a99a5';
+// Moved again when K8sControllerReconcile and K8sPodLifecycle verify blocks
+// went from depth 8 to depth 15 (control diameters 9 and 12).
+const OUTPUT_SHA256 = '7431a2906320531c7dd3895662c49c63435c4f733878c38324f60e9a0b800831';
 
 
 describe('example output baseline', () => {
