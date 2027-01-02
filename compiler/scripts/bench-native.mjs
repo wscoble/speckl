@@ -46,4 +46,7 @@ for (const name of specs) {
 }
 
 console.log(JSON.stringify({ events, results }, null, 2));
+for (const r of results) {
+  if (!r.ok) console.error(`${r.spec}: ${r.error || 'benchmark failed'}`);
+}
 if (results.some(r => !r.ok)) process.exit(2);

@@ -87,6 +87,19 @@ describe('native target', () => {
     expect(runNativeCli(['--help'])).toBe(0);
   });
 
+  it.skipIf(!clang)('native dst writes the binary under a relative output directory', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'speckl-nat-dst-'));
+    const prev = process.cwd();
+    process.chdir(dir);
+    try {
+      const status = runNativeCli(['dst', join(examplesDir, 'PodcastPublishing.speckdl'), '-o', 'out-native', '--runs', '4', '--steps', '8']);
+      expect(status).toBe(0);
+      expect(existsSync(join(dir, 'out-native', 'PodcastPublishing', 'PodcastPublishing_dst'))).toBe(true);
+    } finally {
+      process.chdir(prev);
+    }
+  }, 30_000);
+
   it.skipIf(!clang)('builds ReviewGate, conforms, and catches a mutation', () => {
     const dir = mkdtempSync(join(tmpdir(), 'speckl-nat-build-'));
     const [result] = buildNative(join(examplesDir, 'ReviewGate.speckdl'), { outDir: dir });

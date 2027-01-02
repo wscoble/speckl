@@ -45,12 +45,13 @@ export function compileNativeSpec(file: string, outputDir: string): NativeModel[
   const parsed = parseSpeckFile(file);
   const ast = expandImports(parsed, file);
   const ir = lower(ast, { filePath: file, resolveImports: true });
-  return generateNative(ir, outputDir, ast);
+  return generateNative(ir, path.resolve(outputDir), ast);
 }
 
 export function buildNative(file: string, options: NativeBuildOptions): NativeBuildResult[] {
-  const models = compileNativeSpec(file, options.outDir);
-  return models.map(model => buildOne(model, path.join(options.outDir, model.name), options));
+  const outDir = path.resolve(options.outDir);
+  const models = compileNativeSpec(file, outDir);
+  return models.map(model => buildOne(model, path.join(outDir, model.name), { ...options, outDir }));
 }
 
 function buildOne(model: NativeModel, dir: string, options: NativeBuildOptions): NativeBuildResult {

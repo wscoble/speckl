@@ -40,7 +40,7 @@ export function runNativeCli(args: string[]): number {
     if (cmd === 'dst') {
       const file = args[1];
       if (!file) throw new NativeError('(cli)', 'native dst needs a spec file');
-      const o = flag(args, '-o') ?? './out-native';
+      const o = path.resolve(flag(args, '-o') ?? './out-native');
       const models = compileNativeSpec(file, o);
       const model = models[0];
       const dir = path.join(o, model.name);
