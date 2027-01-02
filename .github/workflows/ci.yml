@@ -181,7 +181,7 @@ jobs:
         run: npm run build
 
       - name: Native unit, example, determinism, and 12-factor tests
-        run: npx vitest run src/__tests__/native-target.test.ts
+        run: npx vitest run src/__tests__/native-target.test.ts src/__tests__/native-failclosed.test.ts src/__tests__/native-coverage.test.ts
 
       - name: Native example pipeline
         run: |

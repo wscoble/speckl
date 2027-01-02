@@ -28,6 +28,8 @@ Mutation flips the first action guard, return, or assignment in the core and req
 
 Invariant violations are reported. They do not disable the gate. SQLiteWAL and SQLitePager currently violate invariants as written; once those specs compile, the native build reports the violations and still requires the binary to match the model.
 
+DST refuses a spec with zero invariants and exits nonzero. DST also refuses more than 32 invariants or more than 64 actions. A DST run that finds a violation also exits nonzero. Capacity overflow traps: a Nat index outside `SPECKL_NAT_CAP`, a full associative store, an oversized list, or a string argument outside the intern table restores the previous state and returns status 4. Init overflow aborts. An action with more than `SPECKL_MAX_PARAMS` parameters fails at compile time. A missing `musl-gcc` fails a static build. A conformance mismatch, an uncaught mutation, or a non-deterministic rebuild fails the native build.
+
 ## Init
 
 Init comes from the IR. If the parser dropped an `init` assignment, native compilation fails with `state variable "…" has no init assignment`. The native target does not re-read `==` init lines.

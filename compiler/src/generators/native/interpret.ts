@@ -36,8 +36,15 @@ export class NativeInterp {
     const env = new Map<string, Val>();
     for (const v of this.model.vars) {
       const val = this.eval(v.init, st, env, v.type);
-      st.set(v.name, this.coerce(val, v.type));
-      env.set(v.name, st.get(v.name)!);
+      const coerced = this.coerce(val, v.type);
+      try {
+        this.checkCap(v.name, coerced);
+      } catch (e) {
+        if (e instanceof Trap) nativeFail(this.model.name, `init overflow for ${v.name}`);
+        throw e;
+      }
+      st.set(v.name, coerced);
+      env.set(v.name, coerced);
     }
     return st;
   }
@@ -78,11 +85,11 @@ export class NativeInterp {
     }
     const work = this.clone(st);
     const env = this.stateEnv(work);
-    action.params.forEach((p, i) => {
-      env.set(p.name, argToVal(p.type, args[i], this.model));
-    });
     let ret = -1n;
     try {
+      action.params.forEach((p, i) => {
+        env.set(p.name, argToVal(p.type, args[i], this.model));
+      });
       const flow = this.exec(action.stmts, work, env);
       if (flow.refused) {
         const inv = this.checkInvariants(snap);
@@ -140,14 +147,30 @@ export class NativeInterp {
       if (i >= 0) next.entries[i] = { k: key, v: rhs };
       else {
         if (next.entries.length >= this.capForMap(target)) throw new Trap();
+        if (key.t === 'int' && this.model.vars.find(v => v.name === target)?.type.k === 'map') {
+          const t = this.model.vars.find(v => v.name === target)!.type;
+          if (t.k === 'map' && t.key.k === 'int' && (key.v < 0n || key.v >= BigInt(this.model.caps.nat))) throw new Trap();
+        }
         next.entries.push({ k: cloneVal(key), v: cloneVal(rhs) });
       }
       env.set(target, next);
       st.set(target, next);
       return;
     }
+    this.checkCap(target, rhs);
     env.set(target, rhs);
     if (st.has(target)) st.set(target, rhs);
+  }
+
+  private checkCap(name: string, val: Val): void {
+    const t = this.model.vars.find(v => v.name === name)?.type;
+    if (!t) return;
+    if (val.t === 'set') {
+      const cap = t.k === 'set' && t.elem.k === 'int' ? this.model.caps.nat : this.model.caps.assoc;
+      if (val.elems.length > cap) throw new Trap();
+    }
+    if (val.t === 'map' && val.entries.length > this.capForMap(name)) throw new Trap();
+    if (val.t === 'list' && val.elems.length > this.model.caps.list) throw new Trap();
   }
 
   private capForMap(name: string): number {
@@ -280,8 +303,18 @@ export class NativeInterp {
       case '%': case 'mod': return { t: 'int', v: asInt(a) % asInt(b) };
       case 'in': return { t: 'bool', v: contains(b, a) };
       case '!in': case 'notin': case 'notIn': return { t: 'bool', v: !contains(b, a) };
-      case 'union': return unionVal(asSet(a), asSet(b));
-      case 'diff': case '\\': return diffVal(asSet(a), asSet(b));
+      case 'union': {
+        const u = unionVal(asSet(a), asSet(b));
+        if (u.t === 'set' && u.elems.length > this.model.caps.assoc) throw new Trap();
+        return u;
+      }
+      case 'diff': case '\\': {
+        if (a.t === 'map') {
+          const drop = b.t === 'set' || b.t === 'list' ? b.elems : [b];
+          return { t: 'map', entries: a.entries.filter(en => !drop.some(k => eqVal(en.k, k))).map(en => ({ k: cloneVal(en.k), v: cloneVal(en.v) })) };
+        }
+        return diffVal(asSet(a), asSet(b));
+      }
       case 'subsetOf': return { t: 'bool', v: asSet(a).elems.every(x => contains(b, x)) };
       default:
         nativeFail(this.model.name, `unsupported operator ${op}`);
@@ -370,8 +403,9 @@ class Trap extends Error {}
 function argToVal(t: NativeType, n: bigint, model: NativeModel): Val {
   if (t.k === 'bool') return { t: 'bool', v: n !== 0n };
   if (t.k === 'str') {
-    const s = model.strings[Number(n)];
-    return { t: 'str', v: s ?? '' };
+    const i = Number(n);
+    if (!Number.isInteger(i) || i < 0 || i >= model.strings.length) throw new Trap();
+    return { t: 'str', v: model.strings[i] };
   }
   return { t: 'int', v: n };
 }

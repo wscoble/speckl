@@ -39,4 +39,6 @@ Thumbs.db
 # Tmp
 typescript
 compiler/coverage/
+compiler/coverage-native/
+compiler/coverage-full/
 plugins/*/coverage/

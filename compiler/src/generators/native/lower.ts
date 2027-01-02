@@ -15,7 +15,7 @@ import {
   collectStrings, collectStringsStmt, irExprToNative, parseNativeExpr, parseNativeStmts,
 } from './parse.js';
 import {
-  ASSOC_CAP, LIST_CAP, NAT_CAP, STR_CAP,
+  ASSOC_CAP, LIST_CAP, MAX_PARAMS, NAT_CAP, STR_CAP,
   type NativeAction, type NativeExpr, type NativeInv, type NativeModel,
   type NativeRecord, type NativeStmt, type NativeType, type NativeVar,
 } from './types.js';
@@ -103,6 +103,9 @@ function lowerSpeck(speck: IRSpeck, astSpeck: SpeckNode | undefined, sourceText?
     a.stmts.forEach(s => collectStringsStmt(s, strings));
   }
   for (const inv of invariants) collectStrings(inv.expr, strings);
+  if (strings.size === 0 && actions.some(a => a.params.some(p => p.type.k === 'str'))) {
+    strings.add('');
+  }
 
   return {
     name: spec,
@@ -132,6 +135,9 @@ function lowerAction(
     }
     return { name: p.name, type };
   });
+  if (params.length > MAX_PARAMS) {
+    nativeFail(spec, `action ${action.name} has ${params.length} parameters; SPECKL_MAX_PARAMS is ${MAX_PARAMS}`);
+  }
   const stmts: NativeStmt[] = [];
   for (const s of action.statements) stmts.push(...lowerStmt(spec, s, action.name));
   return { name: action.name, params, stmts };

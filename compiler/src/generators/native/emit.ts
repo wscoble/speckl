@@ -11,6 +11,20 @@ export interface NativeSources {
 }
 
 export function emitNative(model: NativeModel): NativeSources {
+  if (model.strings.length > model.caps.str) {
+    nativeFail(model.name, `string table has ${model.strings.length} entries; SPECKL_STR_CAP is ${model.caps.str}`);
+  }
+  if (model.invariants.length > 32) {
+    nativeFail(model.name, `DST supports at most 32 invariants; this spec has ${model.invariants.length}`);
+  }
+  if (model.actions.length > 64) {
+    nativeFail(model.name, `DST supports at most 64 actions; this spec has ${model.actions.length}`);
+  }
+  for (const action of model.actions) {
+    if (action.params.length > MAX_PARAMS) {
+      nativeFail(model.name, `action ${action.name} has ${action.params.length} parameters; SPECKL_MAX_PARAMS is ${MAX_PARAMS}`);
+    }
+  }
   const files: Record<string, string> = {};
   files['speckl_abi.h'] = emitAbi(model);
   files[`${model.name}_tables.h`] = emitTablesH(model);
@@ -169,10 +183,15 @@ class CGen {
     L.push('#include <stdio.h>');
     L.push('#include <stdlib.h>');
     L.push('');
-    L.push('static void speckl_assoc_map_put(SpecklAssocMap *m, int64_t key, int64_t val) {');
-    L.push('  for (uint32_t i = 0; i < m->len; i++) if (m->slots[i].used && m->slots[i].key == key) { m->slots[i].val = val; return; }');
-    L.push('  if (m->len >= SPECKL_ASSOC_CAP) return;');
+    L.push('static void speckl_init_trap(void) {');
+    L.push('  fprintf(stderr, "native init overflow\\n");');
+    L.push('  abort();');
+    L.push('}');
+    L.push('static int speckl_assoc_map_put(SpecklAssocMap *m, int64_t key, int64_t val) {');
+    L.push('  for (uint32_t i = 0; i < m->len; i++) if (m->slots[i].used && m->slots[i].key == key) { m->slots[i].val = val; return 1; }');
+    L.push('  if (m->len >= SPECKL_ASSOC_CAP) return 0;');
     L.push('  m->slots[m->len].used = 1; m->slots[m->len].key = key; m->slots[m->len].val = val; m->len++;');
+    L.push('  return 1;');
     L.push('}');
     L.push('static int64_t speckl_assoc_map_get(const SpecklAssocMap *m, int64_t key) {');
     L.push('  for (uint32_t i = 0; i < m->len; i++) if (m->slots[i].used && m->slots[i].key == key) return m->slots[i].val;');
@@ -185,10 +204,11 @@ class CGen {
     L.push('static void speckl_assoc_map_del(SpecklAssocMap *m, int64_t key) {');
     L.push('  for (uint32_t i = 0; i < m->len; i++) if (m->slots[i].used && m->slots[i].key == key) { m->slots[i] = m->slots[m->len - 1]; m->len--; return; }');
     L.push('}');
-    L.push('static void speckl_assoc_set_add(SpecklAssocSet *s, int64_t key) {');
-    L.push('  for (uint32_t i = 0; i < s->len; i++) if (s->keys[i] == key) return;');
-    L.push('  if (s->len >= SPECKL_ASSOC_CAP) return;');
+    L.push('static int speckl_assoc_set_add(SpecklAssocSet *s, int64_t key) {');
+    L.push('  for (uint32_t i = 0; i < s->len; i++) if (s->keys[i] == key) return 1;');
+    L.push('  if (s->len >= SPECKL_ASSOC_CAP) return 0;');
     L.push('  s->keys[s->len++] = key;');
+    L.push('  return 1;');
     L.push('}');
     L.push('static int speckl_assoc_set_has(const SpecklAssocSet *s, int64_t key) {');
     L.push('  for (uint32_t i = 0; i < s->len; i++) if (s->keys[i] == key) return 1;');
@@ -205,10 +225,11 @@ class CGen {
       L.push(`  for (uint32_t i = 0; i < s->len; i++) if (speckl_eq_${n}(s->items[i], x)) return 1;`);
       L.push('  return 0;');
       L.push('}');
-      L.push(`static void speckl_recset_add_${n}(SpecklRecSet_${n} *s, ${n} x) {`);
-      L.push(`  if (speckl_recset_has_${n}(s, x)) return;`);
-      L.push('  if (s->len >= SPECKL_ASSOC_CAP) return;');
+      L.push(`static int speckl_recset_add_${n}(SpecklRecSet_${n} *s, ${n} x) {`);
+      L.push(`  if (speckl_recset_has_${n}(s, x)) return 1;`);
+      L.push('  if (s->len >= SPECKL_ASSOC_CAP) return 0;');
       L.push('  s->items[s->len++] = x;');
+      L.push('  return 1;');
       L.push('}');
     }
     L.push('');
@@ -293,20 +314,25 @@ class CGen {
         const k = this.expr(en.key, emptyEnv());
         const v = this.expr(en.val, emptyEnv());
         if (type.key.k === 'int' && isScalarC(type.val)) {
-          this.lines.push(`  { int64_t _k = ${k}; if (_k < 0 || _k >= SPECKL_NAT_CAP) { /* init trap */ } else { s->${cIdent(name)}[_k] = ${v}; s->${cIdent(name)}_present[_k] = 1; } }`);
+          this.lines.push(`  { int64_t _k = ${k}; if (_k < 0 || _k >= SPECKL_NAT_CAP) speckl_init_trap(); else { s->${cIdent(name)}[_k] = ${v}; s->${cIdent(name)}_present[_k] = 1; } }`);
         } else {
           this.lines.push(`  ${this.mapStore('s->' + cIdent(name), type, k, v)};`);
         }
       }
       return;
     }
-    if ((type.k === 'set' || type.k === 'list') && (expr.k === 'set' || expr.k === 'call')) {
+    if (type.k === 'list') {
+      this.emitListInit(name, expr);
+      return;
+    }
+    if (type.k === 'set' && (expr.k === 'set' || expr.k === 'call' || expr.k === 'ident')) {
       if (expr.k === 'set') {
         for (const el of expr.elems) {
           this.lines.push(`  ${this.setAdd('s->' + cIdent(name), type, this.expr(el, emptyEnv()))};`);
         }
+        return;
       }
-      return;
+      nativeFail(this.m.name, `unsupported init for set ${name}: ${expr.k}`);
     }
     if (type.k === 'record' && expr.k === 'record') {
       for (const f of expr.fields) {
@@ -315,6 +341,20 @@ class CGen {
       return;
     }
     this.lines.push(`  s->${cIdent(name)} = ${this.expr(expr, emptyEnv(), type)};`);
+  }
+
+  emitListInit(name: string, expr: NativeExpr): void {
+    if ((expr.k === 'call' && expr.fn === 'emptyList') || (expr.k === 'ident' && expr.name === 'emptyList')) {
+      this.lines.push(`  memset(&s->${cIdent(name)}, 0, sizeof(s->${cIdent(name)}));`);
+      return;
+    }
+    if (expr.k === 'call' && expr.fn === 'append' && expr.args.length === 2) {
+      this.emitListInit(name, expr.args[0]);
+      this.lines.push(`  if (s->${cIdent(name)}.len >= SPECKL_LIST_CAP) speckl_init_trap();`);
+      this.lines.push(`  s->${cIdent(name)}.items[s->${cIdent(name)}.len++] = ${this.expr(expr.args[1], emptyEnv())};`);
+      return;
+    }
+    nativeFail(this.m.name, `unsupported init for list ${name}: ${expr.k}`);
   }
 
   emitCanon(): void {
@@ -418,6 +458,9 @@ class CGen {
     this.m.actions.forEach((a, i) => {
       L.push(`  case ${i}: {`);
       a.params.forEach((p, pi) => {
+        if (p.type.k === 'str') {
+          L.push(`    if (args[${pi}] < 0 || args[${pi}] >= ${this.m.strings.length}) goto trap;`);
+        }
         L.push(`    int64_t ${cIdent(p.name)} = args[${pi}];`);
       });
       const env: Env = { state: 's', locals: new Set(a.params.map(p => p.name)) };
@@ -529,11 +572,10 @@ class CGen {
         if (!add) this.lines.push(`${ind}{ int64_t _k = ${x}; if (_k < 0 || _k >= SPECKL_NAT_CAP) goto trap; ${place}_present[_k] = 0; }`);
         else nativeFail(this.m.name, 'map union is not supported');
       } else if (vt.k === 'set' && vt.elem.k === 'record') {
-        this.lines.push(add
-          ? `${ind}speckl_recset_add_${cIdent(vt.elem.name)}(&${place}, ${this.expr(el, env, vt.elem)});`
-          : `${ind}/* record set delete not required */`);
+        if (!add) nativeFail(this.m.name, 'record set delete is not supported');
+        this.lines.push(`${ind}if (!speckl_recset_add_${cIdent(vt.elem.name)}(&${place}, ${this.expr(el, env, vt.elem)})) goto trap;`);
       } else if (vt.k === 'set') {
-        this.lines.push(add ? `${ind}speckl_assoc_set_add(&${place}, ${x});` : `${ind}speckl_assoc_set_del(&${place}, ${x});`);
+        this.lines.push(add ? `${ind}if (!speckl_assoc_set_add(&${place}, ${x})) goto trap;` : `${ind}speckl_assoc_set_del(&${place}, ${x});`);
       } else if (vt.k === 'map') {
         if (!add) this.lines.push(`${ind}speckl_assoc_map_del(&${place}, ${x});`);
         else nativeFail(this.m.name, 'assoc map union is not supported');
@@ -575,7 +617,6 @@ class CGen {
 
   emitForall(s: Extract<NativeStmt, { k: 'forall' }>, env: Env, ind: string): void {
     const id = this.tmp++;
-    const items = this.expr(s.domain, env);
     // Domain evaluated as a temp collection is hard in C without a generic type.
     // Support range, set/list vars, and .keys.
     if (s.domain.k === 'call' && s.domain.fn === 'range') {
@@ -588,6 +629,7 @@ class CGen {
       this.lines.push(`${ind}}`);
       return;
     }
+    const items = this.expr(s.domain, env);
     this.lines.push(`${ind}/* forall ${s.name} */`);
     this.lines.push(`${ind}{`);
     this.lines.push(`${ind}  (void)(${items});`);
@@ -642,7 +684,12 @@ class CGen {
       case 'index': {
         const t = this.infer(e.target, env);
         if (t.k === 'map') return this.mapLoad(this.expr(e.target, env), t, this.expr(e.index, env));
-        if (t.k === 'list') return `${this.expr(e.target, env)}.items[${this.expr(e.index, env)}]`;
+        if (t.k === 'list') {
+          const place = this.expr(e.target, env);
+          const idx = this.expr(e.index, env);
+          if (this.inStep) return `({ int64_t _k = ${idx}; if (_k < 0 || _k >= (int64_t)${place}.len) goto trap; ${place}.items[_k]; })`;
+          return `({ int64_t _k = ${idx}; (_k >= 0 && _k < (int64_t)${place}.len) ? ${place}.items[_k] : 0; })`;
+        }
         nativeFail(this.m.name, 'index on non-collection');
       }
       case 'unop':
@@ -718,7 +765,10 @@ class CGen {
     }
     const t = this.infer(coll, env);
     const c = this.expr(coll, env);
-    if (t.k === 'set' && t.elem.k === 'int') return `(${c}[${x}])`;
+    if (t.k === 'set' && t.elem.k === 'int') {
+      if (this.inStep) return `({ int64_t _k = ${x}; if (_k < 0 || _k >= SPECKL_NAT_CAP) goto trap; ${c}[_k]; })`;
+      return `({ int64_t _k = ${x}; (_k >= 0 && _k < SPECKL_NAT_CAP) ? ${c}[_k] : 0; })`;
+    }
     if (t.k === 'map') return this.mapHas(c, t, x);
     if (t.k === 'set' && t.elem.k === 'record') return `speckl_recset_has_${cIdent(t.elem.name)}(&${c}, ${this.expr(item, env, t.elem)})`;
     if (t.k === 'set' || t.k === 'list') return this.assocHas(c, t, x);
@@ -740,7 +790,7 @@ class CGen {
     if (e.fn === 'min') return `(((${this.expr(e.args[0], env)}) < (${this.expr(e.args[1], env)})) ? (${this.expr(e.args[0], env)}) : (${this.expr(e.args[1], env)}))`;
     if (e.fn === 'Some') return this.expr(e.args[0], env);
     if (e.fn === 'None') return '0';
-    if (e.fn === 'range') return '0';
+    if (e.fn === 'range') nativeFail(this.m.name, 'range used as a scalar; expected a forall domain');
     if (e.fn === 'append' || e.fn === 'mapKeys') {
       nativeFail(this.m.name, `call ${e.fn} needs a collection assignment path`);
     }
@@ -807,7 +857,8 @@ class CGen {
     if (t.key.k === 'int' && t.val.k === 'record') {
       return `({ int64_t _k = ${k}; if (_k < 0 || _k >= SPECKL_NAT_CAP) goto trap; ${place}[_k] = ${v}; ${place}_present[_k] = 1; })`;
     }
-    return `speckl_assoc_map_put(&${place}, ${k}, ${v})`;
+    if (this.inStep) return `({ if (!speckl_assoc_map_put(&${place}, ${k}, ${v})) goto trap; (int64_t)0; })`;
+    return `({ if (!speckl_assoc_map_put(&${place}, ${k}, ${v})) speckl_init_trap(); (int64_t)0; })`;
   }
   mapLoad(place: string, t: Extract<NativeType, { k: 'map' }>, k: string): string {
     if (t.key.k === 'int' && (isScalarC(t.val) || t.val.k === 'record')) {
@@ -821,9 +872,18 @@ class CGen {
     return `speckl_assoc_map_has(&${place}, ${k})`;
   }
   setAdd(place: string, t: NativeType, x: string): string {
-    if (t.k === 'set' && t.elem.k === 'int') return `({ int64_t _k = ${x}; if (_k < 0 || _k >= SPECKL_NAT_CAP) goto trap; ${place}[_k] = 1; })`;
-    if (t.k === 'set' && t.elem.k === 'record') return `speckl_recset_add_${cIdent(t.elem.name)}(&${place}, ${x})`;
-    if (t.k === 'set') return `speckl_assoc_set_add(&${place}, ${x})`;
+    if (t.k === 'set' && t.elem.k === 'int') {
+      if (this.inStep) return `({ int64_t _k = ${x}; if (_k < 0 || _k >= SPECKL_NAT_CAP) goto trap; ${place}[_k] = 1; })`;
+      return `({ int64_t _k = ${x}; if (_k < 0 || _k >= SPECKL_NAT_CAP) speckl_init_trap(); ${place}[_k] = 1; })`;
+    }
+    if (t.k === 'set' && t.elem.k === 'record') {
+      if (this.inStep) return `({ if (!speckl_recset_add_${cIdent(t.elem.name)}(&${place}, ${x})) goto trap; 0; })`;
+      return `({ if (!speckl_recset_add_${cIdent(t.elem.name)}(&${place}, ${x})) speckl_init_trap(); 0; })`;
+    }
+    if (t.k === 'set') {
+      if (this.inStep) return `({ if (!speckl_assoc_set_add(&${place}, ${x})) goto trap; 0; })`;
+      return `({ if (!speckl_assoc_set_add(&${place}, ${x})) speckl_init_trap(); 0; })`;
+    }
     nativeFail(this.m.name, 'set add for this element type is not supported yet');
   }
   assocHas(place: string, t: NativeType, x: string): string {

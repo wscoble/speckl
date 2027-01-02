@@ -39,9 +39,14 @@ static int run_replay(const char *path) {
       long id = strtol(p, &end, 10);
       uint32_t nargs = 0;
       p = end;
-      while (*p && nargs < SPECKL_MAX_PARAMS) {
+      while (*p) {
         while (*p == ' ' || *p == '\t') p++;
         if (*p == '\n' || *p == '\r' || *p == '\0') break;
+        if (nargs >= SPECKL_MAX_PARAMS) {
+          fprintf(stderr, "replay: too many arguments\n");
+          fclose(f);
+          return 65;
+        }
         args[nargs++] = strtoll(p, &end, 10);
         if (end == p) break;
         p = end;

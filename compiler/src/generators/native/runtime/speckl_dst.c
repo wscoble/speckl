@@ -32,6 +32,18 @@ int main(int argc, char **argv) {
     else if (strcmp(argv[i], "--steps") == 0 && i + 1 < argc) steps = strtoull(argv[++i], NULL, 10);
     else if (strcmp(argv[i], "--fails") == 0 && i + 1 < argc) fails = argv[++i];
   }
+  if (speckl_invariant_count() == 0) {
+    fprintf(stderr, "native dst: spec has zero invariants; refusing to run an unchecked simulation\n");
+    return 2;
+  }
+  if (speckl_invariant_count() > 32) {
+    fprintf(stderr, "native dst: spec has more than 32 invariants; refusing to run a partial check\n");
+    return 2;
+  }
+  if (speckl_action_count() > 64) {
+    fprintf(stderr, "native dst: spec has more than 64 actions; refusing to run a partial simulation\n");
+    return 2;
+  }
   FILE *ff = fails ? fopen(fails, "w") : NULL;
   uint64_t violated = 0, total_steps = 0, unique = 0;
   uint32_t seen_fail[256];
@@ -120,5 +132,5 @@ int main(int argc, char **argv) {
   if (ff) fclose(ff);
   printf("{\"spec\":\"%s\",\"runs\":%llu,\"steps\":%llu,\"violations\":%llu,\"coverage\":%llu}\n",
          SPECKL_SPEC_NAME, (unsigned long long)runs, (unsigned long long)total_steps, (unsigned long long)violated, (unsigned long long)unique);
-  return 0;
+  return violated ? 1 : 0;
 }

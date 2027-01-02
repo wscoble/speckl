@@ -42,18 +42,25 @@ export function runNativeCli(args: string[]): number {
       if (!file) throw new NativeError('(cli)', 'native dst needs a spec file');
       const o = path.resolve(flag(args, '-o') ?? './out-native');
       const models = compileNativeSpec(file, o);
-      const model = models[0];
-      const dir = path.join(o, model.name);
-      const bin = path.join(dir, `${model.name}_dst`);
-      const built = spawnSync('clang', ['-O2', '-DSPECKL_RELEASE', '-o', bin, 'speckl_dst.c', `${model.name}_core.c`, `${model.name}_tables.c`, '-I', dir], { cwd: dir, encoding: 'utf8' });
-      if (built.status !== 0) throw new NativeError(model.name, built.stderr || 'dst compile failed');
-      const dstArgs = ['--seed0', flag(args, '--seed0') ?? '1', '--runs', flag(args, '--runs') ?? '200', '--steps', flag(args, '--steps') ?? '40'];
-      const fails = flag(args, '--fails');
-      if (fails) dstArgs.push('--fails', fails);
-      const run = spawnSync(bin, dstArgs, { encoding: 'utf8' });
-      process.stdout.write(run.stdout);
-      process.stderr.write(run.stderr);
-      return run.status ?? 1;
+      if (models.length === 0) throw new NativeError('(cli)', 'native dst produced no model');
+      let status = 0;
+      for (const model of models) {
+        if (model.invariants.length === 0) {
+          throw new NativeError(model.name, 'DST requires at least one invariant; this spec has zero invariants');
+        }
+        const dir = path.join(o, model.name);
+        const bin = path.join(dir, `${model.name}_dst`);
+        const built = spawnSync('clang', ['-O2', '-DSPECKL_RELEASE', '-o', bin, 'speckl_dst.c', `${model.name}_core.c`, `${model.name}_tables.c`, '-I', dir], { cwd: dir, encoding: 'utf8' });
+        if (built.status !== 0) throw new NativeError(model.name, built.stderr || 'dst compile failed');
+        const dstArgs = ['--seed0', flag(args, '--seed0') ?? '1', '--runs', flag(args, '--runs') ?? '200', '--steps', flag(args, '--steps') ?? '40'];
+        const fails = flag(args, '--fails');
+        if (fails) dstArgs.push('--fails', fails);
+        const run = spawnSync(bin, dstArgs, { encoding: 'utf8' });
+        process.stdout.write(run.stdout);
+        process.stderr.write(run.stderr);
+        if ((run.status ?? 1) !== 0) status = run.status ?? 1;
+      }
+      return status;
     }
     if (cmd === 'determinism') {
       const file = args[1];

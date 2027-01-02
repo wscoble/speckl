@@ -1,0 +1,15 @@
+speck NatOverflow {
+    state {
+        cells: Map(Nat, Nat)
+    }
+    init {
+        cells := emptyMap
+    }
+    invariant CellsPresent {
+        0 in cells or true
+    }
+    action WriteFar {
+        cells[200] := 1
+    }
+    next: WriteFar
+}

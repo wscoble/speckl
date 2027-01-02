@@ -1,0 +1,15 @@
+speck BrokenInv {
+    state {
+        n: Nat
+    }
+    init {
+        n := 0
+    }
+    invariant AlwaysZero {
+        n == 0
+    }
+    action Inc {
+        n := n + 1
+    }
+    next: Inc
+}

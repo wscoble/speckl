@@ -9,7 +9,7 @@ import { lower } from '../../ir/lower.js';
 import { generateNative } from './index.js';
 import { NativeInterp } from './interpret.js';
 import type { NativeModel } from './types.js';
-import { nativeFail } from './error.js';
+import { NativeError, nativeFail } from './error.js';
 import { explore, replayLine } from './explore.js';
 
 export interface NativeBuildOptions {
@@ -50,6 +50,8 @@ export function compileNativeSpec(file: string, outputDir: string): NativeModel[
 
 export function buildNative(file: string, options: NativeBuildOptions): NativeBuildResult[] {
   const outDir = path.resolve(options.outDir);
+  const det = determinismCheck(file);
+  if (!det.ok) nativeFail(path.basename(file), `non-deterministic rebuild: ${det.detail}`);
   const models = compileNativeSpec(file, outDir);
   return models.map(model => buildOne(model, path.join(outDir, model.name), { ...options, outDir }));
 }
@@ -73,10 +75,9 @@ function buildOne(model: NativeModel, dir: string, options: NativeBuildOptions):
   let staticBin: string | undefined;
   if (options.staticMusl !== false) {
     const musl = run('musl-gcc', ['--version']);
-    if (musl.status === 0) {
-      staticBin = path.join(dir, `${model.name}_static`);
-      must('musl-gcc', ['-static', '-O2', '-o', staticBin, 'speckl_runtime.c', core, tables, '-I', dir], dir);
-    }
+    if (musl.status !== 0) nativeFail(model.name, 'musl-gcc is required for the static binary');
+    staticBin = path.join(dir, `${model.name}_static`);
+    must('musl-gcc', ['-static', '-O2', '-o', staticBin, 'speckl_runtime.c', core, tables, '-I', dir], dir);
   }
 
   must('clang', ['-O2', '-o', path.join(dir, `${model.name}_app`), 'speckl_app.c', core, tables, '-I', dir], dir);
@@ -122,6 +123,9 @@ function buildOne(model: NativeModel, dir: string, options: NativeBuildOptions):
       }
     } else {
       result.exploration = { exhausted: false, states: explored.states, method: 'dst' };
+      if (model.invariants.length === 0) {
+        nativeFail(model.name, 'DST requires at least one invariant; this spec has zero invariants');
+      }
       const dst = runDst(model, dir);
       if (dst.violations > 0) {
         for (const name of explored.violations.map(v => v.invariant)) {
@@ -179,7 +183,11 @@ function buildTrace(model: NativeModel, interp: NativeInterp): { text: string; e
     const action = model.actions[id];
     const args: bigint[] = [];
     if (action) {
-      for (let p = 0; p < action.params.length; p++) args.push(BigInt(next() % 7));
+      for (const p of action.params) {
+        if (p.type.k === 'bool') args.push(BigInt(next() % 2));
+        else if (p.type.k === 'str') args.push(BigInt(model.strings.length === 0 ? 0 : next() % model.strings.length));
+        else args.push(BigInt(next() % 7));
+      }
     }
     lines.push(`step ${id}${args.length ? ' ' + args.join(' ') : ''}`);
     const step = interp.step(st, id, args);
@@ -217,7 +225,7 @@ function canonVal(val: ReturnType<NativeInterp['init']> extends Map<string, infe
   return '?';
 }
 
-function mutationCaught(model: NativeModel, dir: string): boolean {
+export function mutationCaught(model: NativeModel, dir: string): boolean {
   const corePath = path.join(dir, `${model.name}_core.c`);
   const orig = fs.readFileSync(corePath, 'utf8');
   const stepAt = orig.indexOf('static int32_t speckl_step_impl');
@@ -235,13 +243,18 @@ function mutationCaught(model: NativeModel, dir: string): boolean {
     mutatedBody = body.replace('return status;', 'return SPECKL_REFUSED;');
   }
   if (mutatedBody === body) return false;
+  const clang = run('clang', ['--version']);
+  if (clang.status !== 0) nativeFail(model.name, 'clang is required for mutation testing');
   fs.writeFileSync(corePath, head + mutatedBody);
   try {
     must('clang', ['-O2', '-o', path.join(dir, 'mutant'), 'speckl_runtime.c', `${model.name}_core.c`, `${model.name}_tables.c`, '-I', dir], dir);
     const conf = conformBinary(model, path.join(dir, 'mutant'));
     return !conf.ok;
-  } catch {
-    return true; // mutant that does not compile is also a caught defect
+  } catch (e) {
+    if (e instanceof NativeError && e.message.includes('clang ') && e.message.includes(' failed')) {
+      return true; // mutant that does not compile is also a caught defect
+    }
+    throw e;
   } finally {
     fs.writeFileSync(corePath, orig);
   }
@@ -308,11 +321,16 @@ function pathJoinTmp(name: string): string {
 function runDst(model: NativeModel, dir: string): { violations: number } {
   const bin = path.join(dir, `${model.name}_dst`);
   const r = spawnSync(bin, ['--seed0', '1', '--runs', '80', '--steps', '30'], { encoding: 'utf8' });
+  if (r.status !== 0 && r.status !== 1) {
+    nativeFail(model.name, `DST failed: ${r.stderr || r.stdout || `exit ${r.status}`}`);
+  }
   try {
     const j = JSON.parse((r.stdout || '').trim().split('\n').pop() || '{}') as { violations?: number };
-    return { violations: j.violations ?? 0 };
-  } catch {
-    return { violations: 0 };
+    if (typeof j.violations !== 'number') nativeFail(model.name, 'DST produced no violation count');
+    return { violations: j.violations };
+  } catch (e) {
+    if (e instanceof Error && e.message.startsWith('native target')) throw e;
+    nativeFail(model.name, `DST output was not JSON: ${r.stdout || r.stderr}`);
   }
 }
 
@@ -320,13 +338,12 @@ export function sha256File(p: string): string {
   return createHash('sha256').update(fs.readFileSync(p)).digest('hex');
 }
 
-export function determinismCheck(file: string): { ok: boolean; detail: string } {
-  const a = fs.mkdtempSync(path.join(os.tmpdir(), 'speckl-nat-a-'));
-  const b = fs.mkdtempSync(path.join(os.tmpdir(), 'speckl-nat-b-'));
-  compileNativeSpec(file, a);
-  compileNativeSpec(file, b);
-  const models = fs.readdirSync(a);
-  for (const name of models) {
+export function compareGeneratedDirs(a: string, b: string): { ok: boolean; detail: string } {
+  const names = new Set([...fs.readdirSync(a), ...(fs.existsSync(b) ? fs.readdirSync(b) : [])]);
+  for (const name of names) {
+    if (!fs.existsSync(path.join(a, name)) || !fs.existsSync(path.join(b, name))) {
+      return { ok: false, detail: `model directory differs: ${name}` };
+    }
     const fa = fs.readdirSync(path.join(a, name)).filter(f => !f.endsWith('.o')).sort();
     const fb = fs.readdirSync(path.join(b, name)).filter(f => !f.endsWith('.o')).sort();
     if (fa.join() !== fb.join()) return { ok: false, detail: `file list differs for ${name}` };
@@ -337,4 +354,12 @@ export function determinismCheck(file: string): { ok: boolean; detail: string } 
     }
   }
   return { ok: true, detail: 'generated sources match across two compiles' };
+}
+
+export function determinismCheck(file: string): { ok: boolean; detail: string } {
+  const a = fs.mkdtempSync(path.join(os.tmpdir(), 'speckl-nat-a-'));
+  const b = fs.mkdtempSync(path.join(os.tmpdir(), 'speckl-nat-b-'));
+  compileNativeSpec(file, a);
+  compileNativeSpec(file, b);
+  return compareGeneratedDirs(a, b);
 }
