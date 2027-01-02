@@ -8,7 +8,8 @@ export function parseInitBlock(inner: string): InitNode {
   const assignStrs = inner.split(/;|\n/).map(s => s.trim()).filter(Boolean);
 
   for (let idx = 0; idx < assignStrs.length; idx++) {
-    const match = assignStrs[idx].match(/^(\w+)\s*:=\s*(.+)$/);
+    const letMatch = assignStrs[idx].match(/^let\s+(\w+)\s*(?::=|==)\s*(.+)$/);
+    const match = letMatch ?? assignStrs[idx].match(/^(\w+)\s*(?::=|==)\s*(.+)$/);
     if (!match) continue;
     let expr = match[2].trim();
     // Multi-line expressions: record/map literals span several lines in the

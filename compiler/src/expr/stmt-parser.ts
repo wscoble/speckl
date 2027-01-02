@@ -185,7 +185,7 @@ export function parseActionStatements(lines: string[]): ActionStatement[] {
     }
 
     // --- assignment: target := expr ---
-    const assignMatch = trimmed.match(/^(\w+(?:\[.*?\])?)\s*:=\s*(.*)$/);
+    const assignMatch = trimmed.match(/^((?:this\.)?\w+(?:\[.*?\])?)\s*:=\s*(.*)$/);
     if (assignMatch) {
       let exprText = stripLineComment(assignMatch[2].trim());
       // Join continuation lines only while the right-hand side is still
@@ -199,7 +199,7 @@ export function parseActionStatements(lines: string[]): ActionStatement[] {
         exprText += ' ' + nt;
         i++;
       }
-      const target = assignMatch[1];
+      const target = assignMatch[1].replace(/^this\./, '');
       const expr = parseExprSingle(exprText);
 
       // Determine target kind: plain or map_index

@@ -78,7 +78,7 @@ describe('Rust target — ToggleSwitch', () => {
   });
 
   it('checks an invariant it cannot translate by failing closed', () => {
-    expect(method(lib, 'check_switch_consistent')).toContain('speckl_untranslated("isOn in {true, false}")');
+    expect(method(lib, 'check_switch_consistent')).toContain('HashSet::<bool>::from([true, false]).contains(&self.is_on)');
   });
 });
 
@@ -106,7 +106,7 @@ describe('Rust target — translation', () => {
     const ctor = method(lib, 'new');
     expect(ctor).toContain('delta: -1i64,');
     expect(ctor).toContain('owner: None,');
-    expect(ctor).toContain('tags: Vec::<String>::new(),');
+    expect(ctor).toContain('tags: HashSet::<String>::new(),');
     expect(ctor).toContain('m.r#type = (m.count + 1u64);');
   });
 
@@ -138,16 +138,16 @@ describe('Rust target — translation', () => {
     expect(check).toContain('pub fn check(&mut self, id: u64) -> Result<u64, String>');
     expect(check).toContain('(!self.balances.contains_key(&id))');
     expect(check).toContain('self.owner.is_some()');
-    expect(check).toContain('(self.tags == Vec::<String>::new())');
+    expect(check).toContain('(self.tags == HashSet::<String>::new())');
     expect(check).toContain('let result: u64 = std::cmp::max(id, self.count);');
   });
 
   it('refuses an action with an untranslated statement before it touches state', () => {
     const u = method(lib, 'unsupported');
-    const guard = u.indexOf('return Err("SPECKL-UNTRANSLATED: Unsupported: 2 untranslated statements, first: seen := seen union { id }".to_string());');
+    const guard = u.indexOf('return Err("SPECKL-UNTRANSLATED: Unsupported: 2 untranslated statements, first: seen := seen union {id}".to_string());');
     expect(guard).toBeGreaterThan(0);
     expect(guard).toBeLessThan(u.indexOf('self.count'));
-    expect(u).toContain('// SPECKL-UNTRANSLATED: if id > 100 { open := false }');
+    expect(u).toContain('// SPECKL-UNTRANSLATED: count := unknownFn(count)');
   });
 
   it('a fully translated action has no guard', () => {
@@ -343,7 +343,7 @@ speck Ret {
     const b = method(lib, 'b');
     expect(b).toContain('Ok(())');
     const c = method(lib, 'c');
-    expect(c).toContain('SPECKL-UNTRANSLATED: C: 4 untranslated statements, first: emit Pong(count: 1)');
+    expect(c).toContain('SPECKL-UNTRANSLATED: C: 3 untranslated statements, first: emit Ping(count: \\"x\\")');
     const d = method(lib, 'd');
     expect(d).toContain('self.c = Color::Red;');
     expect(d).toContain('(self.c != Color::Green)');

@@ -18,7 +18,13 @@ const fixture=`speck Lamp {
 describe('exportReachableGraph',()=>{
  it('enumerates reachable guarded edges and evaluates effects after ordered assignments',()=>{const g=exportReachableGraph(fixture);expect(g.handlers).toEqual(['On','Off']);expect(g.nodes).toEqual([{state:{lit:false,count:0},next:{On:{to:1,effects:[{kind:'Click',data:{value:1}}]}}},{state:{lit:true,count:1},next:{Off:{to:2,effects:[{kind:'Click',data:{value:1}}]}}},{state:{lit:false,count:1},next:{On:{to:1,effects:[{kind:'Click',data:{value:1}}]}}}]);expect(g.coverage).toEqual(['On','Off']);});
  it('fails closed when unsupported constructs or state limits are encountered',()=>{expect(()=>exportReachableGraph(fixture.replace('count := 1','if lit { count := 1 }'))).toThrow(/unsupported/);expect(()=>exportReachableGraph(fixture,undefined,{maxStates:1})).toThrow(/state bound exceeded/);});
- it('rejects Map state instead of claiming generated-runtime parity',()=>{const source=`speck MapState {\n state { table: Map<Int, Int> := emptyMap }\n init { }\n action Wait { require true }\n}`;expect(()=>exportReachableGraph(source,'MapState')).toThrow(/unsupported state type table/);});
+ it('rejects Map state instead of claiming generated-runtime parity',()=>{const source=`speck MapState {\n state { table: Map<Int, Int> := emptyMap }\n init { }\n action Wait { require true }\n}`;expect(()=>exportReachableGraph(source,'MapState')).toThrow(/unsupported Map state table/);});
+ it('names a missing init block',()=>{const source=`speck NoInit {\n state { n: Nat }\n action Wait { require true }\n}`;expect(()=>exportReachableGraph(source,'NoInit')).toThrow(/missing init block/);});
+ it('names List and String state',()=>{
+  expect(()=>exportReachableGraph(`speck Lists {\n state { xs: List(Nat) }\n init { xs := emptyList }\n action Wait { require true }\n}`,'Lists')).toThrow(/unsupported List state xs/);
+  expect(()=>exportReachableGraph(`speck Names {\n state { label: String }\n init { label := "a" }\n action Wait { require true }\n}`,'Names')).toThrow(/unsupported String state label/);
+ });
+ it('names a return statement',()=>{const source=counter.replace('n := n + 1','n := n + 1\n    return n');expect(()=>exportReachableGraph(source)).toThrow(/return in action Step is unsupported/);});
  it('restricts edges to an explicit next relation and rejects unknown next actions',()=>{const limited=fixture.slice(0,-1)+' next: On\n}';expect(exportReachableGraph(limited).nodes.map(n=>Object.keys(n.next))).toEqual([['On'],[]]);expect(()=>exportReachableGraph(fixture.slice(0,-1)+' next: Missing\n}')).toThrow(/unknown action/);});
  it('matches a separate finite-state oracle over varied seeded guarded effects',()=>{
   let seed=0x73b19;const random=()=>{seed=(Math.imul(seed,1103515245)+12345)>>>0;return seed/0x1_0000_0000;};
@@ -71,7 +77,7 @@ describe('bounded graph evaluation', () => {
     ['n := n + 1', 'other := 0', /unknown assignment target/],
     ['n < 2', 'n', /non-boolean guard/],
     ['n < 2', 'missing', /unknown identifier/],
-    ['action Step', 'action Step(limit: Nat)', /parameterized/],
+    ['action Step', 'action Step(limit: Nat)', /parameterized action Step is unsupported/],
   ])('rejects %s replaced by %s', (before, after, message) => {
     expect(() => exportReachableGraph(counter.replace(before, after))).toThrow(message);
   });

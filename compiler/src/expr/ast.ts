@@ -18,6 +18,7 @@ export type Expr =
   | SetExpr          // { elem, elem, ... }
   | MapExpr          // { key -> val, key -> val }
   | RangeExpr        // [0..N]
+  | ForallExpr       // forall x in domain: body
   | ParenthesizedExpr
   | UnparsedExpr;     // source the expression parser could not read in full
 
@@ -147,6 +148,15 @@ export interface RangeExpr {
   kind: 'range';
   start: number;
   end: Expr; // identifier or number
+  token: TokenT;
+}
+
+/** `forall x in domain: body`. Domain is a range, collection, or identifier. */
+export interface ForallExpr {
+  kind: 'forall';
+  variable: string;
+  domain: Expr;
+  body: Expr;
   token: TokenT;
 }
 

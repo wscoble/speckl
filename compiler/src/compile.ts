@@ -31,6 +31,8 @@ export interface CompileOptions {
   bomFormat: 'cdx' | 'spdx' | 'both';
   target: 'typescript' | 'z3' | 'rust' | 'go' | 'protobuf' | 'k8s' | 'openapi' | 'camel' | 'n8n' | 'elm' | 'agent' | 'all' | 'all-ir';
   verifyDepth: number;
+  /** When true, verifyDepth replaces each verify block's own depth. */
+  overrideVerifyDepth?: boolean;
   /** Directory imports may resolve inside. Default: the entry file's directory. */
   rootDir?: string;
 }
@@ -198,7 +200,10 @@ export function compileSpec(file: string, options: CompileOptions): void {
         }));
       (speck as any)._invariants = invariants;
     }
-    const z3Options: Z3Options = { verifyDepth: options.verifyDepth };
+    const z3Options: Z3Options = {
+      verifyDepth: options.verifyDepth,
+      overrideVerifyDepth: options.overrideVerifyDepth === true,
+    };
     checked('z3', astForProof);
     generateZ3(astForProof, options.outputDir, z3Options);
     // Domain budgets are a separate obligation. Specs with no budget get no
@@ -217,7 +222,9 @@ export function compileSpec(file: string, options: CompileOptions): void {
   if (sharedArtifacts) {
     console.log('\nGenerating TypeScript state machine...');
     checked('typescript', ast);
-    generateTypeScriptStateMachine(ast, options.outputDir);
+    // Agent specs expose the synthetic await actions on the TypeScript
+    // machine too, so the generated class can take those transitions.
+    generateTypeScriptStateMachine(injectSignalActions(ast), options.outputDir);
 
     if (options.bomFormat === 'cdx' || options.bomFormat === 'both') {
       console.log('\nGenerating CycloneDX BOM...');

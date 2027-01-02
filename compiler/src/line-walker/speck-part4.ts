@@ -64,7 +64,14 @@ export function exprIncomplete(text: string): boolean {
     if (c === '(' || c === '[' || c === '{') depth++;
     else if (c === ')' || c === ']' || c === '}') depth--;
   }
-  return depth > 0 || /(==|!=|>=|<=|[<>+\-*/]|\b(?:and|or|implies)\b)\s*$/.test(code.trim());
+  const trimmed = code.trim();
+  // A colon-form conditional is incomplete until its else branch arrives:
+  // `if cond:` continues onto the next line, and `... else` still needs the value.
+  return depth > 0
+    || /(==|!=|>=|<=|[<>+\-*/]|\b(?:and|or|implies)\b)\s*$/.test(trimmed)
+    || /:\s*$/.test(trimmed)
+    || /\belse\s*$/.test(trimmed)
+    || (/^if\b/.test(trimmed) && /:/.test(trimmed) && !/\belse\b/.test(trimmed));
 }
 
 export function parseInitBlockMultiline(lines: string[], startIndex: number, startBraceCount: number): InitNode {
@@ -78,7 +85,7 @@ export function parseInitBlockMultiline(lines: string[], startIndex: number, sta
   const stmts: string[] = [];
   let cur: string | null = null;
   for (const raw of innerLines) {
-    if (/^\w+\s*:=/.test(raw) || cur === null) {
+    if (/^(?:let\s+)?\w+(?:\[[^\]]*\])?\s*(?::=|==)/.test(raw) || /^(?:forall|exists)\b/.test(raw) || cur === null) {
       if (cur !== null) stmts.push(cur.replace(/,\s*$/, '').trim());
       cur = raw;
     } else {

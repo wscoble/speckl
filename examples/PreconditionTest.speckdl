@@ -5,6 +5,11 @@ state: {
   active: Boolean
 }
 
+init {
+  balance := 0
+  active := true
+}
+
 action SetBalance(newBalance: Integer) {
   precondition: newBalance >= 0
   postcondition: this.balance == newBalance

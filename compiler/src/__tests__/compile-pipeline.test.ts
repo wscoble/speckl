@@ -139,7 +139,10 @@ describe('in-process pipeline matches the CLI', () => {
 // tef/TEF.ir.smt2, and the change is one skip comment that now names one
 // fewer undeclared identifier ("empty" is known); no verdict changed
 // (checked against z3 4.16.0 and 5.1.0).
-const OUTPUT_SHA256 = '477e1db5d6790dd8c395becc2b577f9a1f4e0dd15ff553e0181a53e5449968bf';
+// Moved again when init `==` assignments were captured, constant-range forall
+// lowered to a conjunction, and BMC encoding of parameterized actions replaced
+// the previous incomplete SMT for examples whose init used `==`.
+const OUTPUT_SHA256 = '76e06db2dfed5c592e0c2457e8452f4f7baa3c23b237153dadfc48eca39b4252';
 
 
 describe('example output baseline', () => {

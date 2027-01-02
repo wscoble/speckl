@@ -408,6 +408,11 @@ export class Tokenizer {
       value += this.src[this.pos];
       this.pos++; this.col++;
     }
+    // Post-state prime: stage' is one identifier, not a string start.
+    if (this.pos < this.src.length && this.src[this.pos] === "'") {
+      value += "'";
+      this.pos++; this.col++;
+    }
     // Check for keywords
     const keyword = KEYWORDS[value];
     if (keyword) {

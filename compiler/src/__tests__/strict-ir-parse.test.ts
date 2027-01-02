@@ -113,16 +113,24 @@ describe('IR constraints: whole expression or an explicit placeholder', () => {
     expect(readFileSync(join(out, 'T.ir.smt2'), 'utf-8')).toContain('(assert (=> flag (> x 0)))');
   });
 
-  it('a quantified constraint is a labelled placeholder with a warning and is skipped in Z3 (SQLiteWAL, tef)', () => {
+  it('a constant-range forall constraint lowers to a conjunction, not a false placeholder', () => {
     const src = 'forall r in [0..4]: (x == 0) or (r <= x)';
     const ir = lowerSrc(spec([`ReadConsistency: ${src}`]));
-    expect(ir.specks[0].facets.formal_spec.constraints[0].expr).toMatchObject({ kind: 'bool_lit', parseFailed: true, source: src });
-    expect(ir.diagnostics.some(d => d.level === 'warning' && d.message.includes(src))).toBe(true);
+    const expr = ir.specks[0].facets.formal_spec.constraints[0].expr;
+    expect(expr).toMatchObject({ kind: 'binop', op: '&&' });
+    expect(JSON.stringify(expr)).not.toMatch(/"parseFailed":true/);
     const out = mkdtempSync(join(tmpdir(), 'speckl-strict-'));
     generateZ3FromIR(ir, { outputDir: out });
     const smt = readFileSync(join(out, 'T.ir.smt2'), 'utf-8');
-    expect(smt).toContain(`; skipped constraint ReadConsistency: expression failed to parse: ${src}`);
-    expect(smt).not.toMatch(/\(assert forall\b|\(assert false\)/);
+    expect(smt).not.toMatch(/\(assert false\)/);
+    expect(smt).toContain('(assert');
+  });
+
+  it('a forall whose domain is not a constant range stays a labelled placeholder', () => {
+    const src = 'forall r in readers: r <= x';
+    const ir = lowerSrc(spec([`ReadConsistency: ${src}`]));
+    expect(ir.specks[0].facets.formal_spec.constraints[0].expr).toMatchObject({ kind: 'bool_lit', parseFailed: true });
+    expect(ir.diagnostics.some(d => d.level === 'warning' && d.message.includes('forall'))).toBe(true);
   });
 });
 
@@ -158,7 +166,7 @@ describe('action statements: no statement is swallowed or dropped', () => {
     expect(s.map(x => x.type)).toEqual(['require', 'require', 'assign']);
     expect(s[0]).toMatchObject({ expr: { kind: 'binary', op: 'gt' } });
     expect(s[1]).toMatchObject({
-      expr: { kind: 'unparsed', source: 'forall r in [0..4]: (readerEndMark[r] == 0) or (frameId <= readerEndMark[r])' },
+      expr: { kind: 'forall', variable: 'r' },
     });
   });
 
@@ -220,7 +228,7 @@ describe('IR backends say what they could not translate', () => {
     const stmts = speck.facets.behavior.actions[0].statements;
     expect(stmts.map(s => s.kind)).toEqual(['let', 'require', 'if', 'assign']);
     expect(stmts[0].value).toMatchObject({ parseFailed: true, source: 'Customer { name: "a" }' });
-    expect(stmts[1].value).toMatchObject({ parseFailed: true, source: 'forall r in [0..4]: r <= x' });
+    expect(stmts[1].value).toMatchObject({ kind: 'binop', op: '&&' });
     expect(stmts[2]).toMatchObject({ raw: 'transitionProductPhase(x, flag)' });
   });
 
@@ -229,7 +237,7 @@ describe('IR backends say what they could not translate', () => {
     generateTypeScriptFromIR(ir, out);
     const ts = readFileSync(join(out, 'T.ts'), 'utf-8');
     expect(ts).toContain('throw new Error("speckl: untranslated expression: Customer { name: \\"a\\" }")');
-    expect(ts).toContain('throw new Error("speckl: untranslated expression: forall r in [0..4]: r <= x")');
+    expect(ts).not.toContain('untranslated expression: forall r in [0..4]: r <= x');
     expect(ts).toContain('// SPECKL-UNTRANSLATED statement (not lowered): transitionProductPhase(x, flag)');
   });
 
@@ -238,10 +246,10 @@ describe('IR backends say what they could not translate', () => {
     generateCamel(ir, { outputDir: out });
     const java = readTree(out);
     expect(java).toContain('SpecklRuntime.untranslated("let c := Customer { name: \\"a\\" }");');
-    expect(java).toContain('SpecklRuntime.untranslated("require forall r in [0..4]: r <= x");');
+    expect(java).not.toContain('SpecklRuntime.untranslated("require forall r in [0..4]: r <= x");');
     expect(java).toContain('SpecklRuntime.untranslated("transitionProductPhase(x, flag)");');
     // One guard at the top refuses the whole action before any effect.
-    expect(java).toMatch(/public void process\(Exchange exchange\) throws Exception \{\n\s+\/\/ This action cannot run[^\n]*\n\s+SpecklRuntime\.untranslated\("\w+: 3 untranslated statements, first: let c := Customer/);
+    expect(java).toMatch(/public void process\(Exchange exchange\) throws Exception \{\n\s+\/\/ This action cannot run[^\n]*\n\s+SpecklRuntime\.untranslated\("\w+: 2 untranslated statements, first: let c := Customer/);
     // The translatable statement still goes through the state bean.
     expect(java).toMatch(/State\.setX\(\(\w+State\.getX\(\) \+ 1L\)\);/);
     // The old renderings: a fail-closed `false` inside the code, and an undeclared `forall`.

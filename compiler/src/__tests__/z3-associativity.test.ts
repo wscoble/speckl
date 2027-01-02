@@ -64,7 +64,10 @@ function compileGate(body: string): string {
 
 /** The translated invariant body, as emitted in `(define-fun Safe () Bool ...)`. */
 function safeBody(body: string): string {
-  const m = compileGate(body).match(/\(define-fun Safe \(\) Bool\s+\(and\s+\(forall \(\(i Int\)\) (.*)\)\s*\)\s*\)/);
+  const smt = compileGate(body);
+  const unrolled = smt.match(/\(define-fun Safe \(\) Bool\s+\(and (\(.*\)) (\(.*\))\)\s*\)/);
+  if (unrolled) return unrolled[1];
+  const m = smt.match(/\(define-fun Safe \(\) Bool\s+\(and\s+\(forall \(\(i Int\)\) (.*)\)\s*\)\s*\)/);
   if (!m) throw new Error('Safe not emitted');
   return m[1];
 }

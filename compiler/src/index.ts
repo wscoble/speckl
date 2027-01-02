@@ -74,6 +74,11 @@ async function main() {
           type: 'number',
           default: 10,
         })
+        .option('override-verify-depth', {
+          describe: 'Use --verify-depth even when a verify block declares its own depth',
+          type: 'boolean',
+          default: false,
+        })
         .option('bom-format', {
           alias: 'b',
           describe: 'BOM output format',
@@ -96,6 +101,7 @@ async function main() {
     bomFormat: argv.bomFormat as 'cdx' | 'spdx' | 'both',
     target: argv.target as CompileOptions['target'],
     verifyDepth: argv.verifyDepth as number,
+    overrideVerifyDepth: argv.overrideVerifyDepth as boolean,
     rootDir: argv.root as string | undefined,
   };
 

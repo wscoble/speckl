@@ -8,6 +8,7 @@ import path from 'path';
 import { sanitizeSMT } from './smt-sanitize.js';
 import { obligationKey } from './obligation-key.js';
 import { guardAst } from '../conservation.js';
+import { emitEncodedBMC, encodeInvariantBare } from './z3-bmc.js';
 
 /**
  * Z3 SMT-LIB2 backend for SpeckDL.
@@ -24,6 +25,8 @@ import { guardAst } from '../conservation.js';
 
 export interface Z3Options {
   verifyDepth: number;
+  /** When true, `--depth` / `-d` replaces each verify block's own depth. */
+  overrideVerifyDepth?: boolean;
 }
 
 const DEFAULT_OPTIONS: Z3Options = {
@@ -305,17 +308,15 @@ function emitZ3(speck: SpeckNode, options: Z3Options): string {
     }
   }
 
-  // Step 5: Emit action transition predicates (only for BMC with verify blocks)
-  if (verifies.length > 0 && actions.length > 0) {
-    lines.push('');
-    lines.push('; --- Action Transition Predicates ---');
-    for (const action of actions) {
-      emitActionTransition(lines, action, stateVars, varRename);
-    }
-
-    // Step 6: Emit transition relation (next: A | B | C ...)
-    if (nextNode && nextNode.actions.length > 0) {
-      emitNextTransition(lines, speck.name, nextNode, actions, stateVars);
+  // Step 5/6: BMC inlines each action. The unused Enabled/Step/Next
+  // predicates mentioned action parameters that were never declared, and
+  // the sanitizer then degraded every proof to "model incomplete".
+  if (verifies.length > 0 && actions.length > 0 && nextNode && nextNode.actions.length > 0) {
+    const actionNames = new Set(actions.map(a => a.name));
+    const validActions = nextNode.actions.filter(a => actionNames.has(a));
+    if (validActions.length > 0) {
+      lines.push('');
+      lines.push(`; Next transition relation: ${validActions.join(' | ')}`);
     }
   }
 
@@ -606,38 +607,30 @@ function emitStateVar(lines: string[], v: StateVar, _allTypeRefs: string[]): voi
 // --- Invariant emission ---
 
 function emitInvariant(lines: string[], inv: InvariantNode, stateVars: StateVar[], renameMap?: Map<string, string>): void {
-  lines.push(`(define-fun ${inv.name} () Bool`);
-  lines.push('  (and');
-
-  for (const stmt of inv.statements) {
-    if (stmt.type === 'require') {
-      // Check if this is a warning comment (English-language constraint skip)
-      if (stmt.expr.startsWith('; WARNING:')) {
-        lines.push(`    ${stmt.expr}`);
-        continue;
-      }
-      const z3Expr = translateInvariantExpr(stmt.expr, stateVars, '', renameMap);
-      lines.push(`    ${z3Expr}`);
-    } else if (stmt.type === 'forall') {
-      // forall var in domain: expr
-      const domainSort = inferDomainSort(stmt.domain, stateVars);
-      const z3Expr = translateExpr(stmt.expr, stateVars, '');
-      // Replace the bound variable references
-      const boundExpr = z3Expr; // var already appears in expr text
-      lines.push(`    (forall ((${stmt.var} ${domainSort})) ${boundExpr})`);
-    } else if (stmt.type === 'forall_complex') {
-      // forall var1, var2, ... in domain1, domain2: expr
-      const bindings = stmt.vars.map((v, i) => {
-        const sort = inferDomainSort(stmt.domains[i], stateVars);
-        return `(${v} ${sort})`;
-      }).join(' ');
-      const z3Expr = translateExpr(stmt.expr, stateVars, '');
-      lines.push(`    (forall (${bindings}) ${z3Expr})`);
-    }
+  const warning = inv.statements.find(s => s.type === 'require' && s.expr.startsWith('; WARNING:'));
+  if (warning && warning.type === 'require') {
+    lines.push(`(define-fun ${inv.name} () Bool`);
+    lines.push(`  ${warning.expr}`);
+    lines.push(')');
+    return;
   }
-
-  lines.push('  )');
-  lines.push(')');
+  try {
+    const body = encodeInvariantBare(inv, stateVars, renameMap);
+    lines.push(`(define-fun ${inv.name} () Bool`);
+    lines.push(`  ${body}`);
+    lines.push(')');
+    return;
+  } catch (err) {
+    // A dropped define-fun makes the sanitizer degrade every later proof.
+    // Record the skip and leave BMC to encode, or refuse, the obligation.
+    const reason = err instanceof Error ? err.message : String(err);
+    lines.push(`; skipped invariant ${inv.name}: ${reason}`);
+    // Leave a form Z3 rejects. Dropping the define-fun let the sanitizer
+    // also drop `(assert ${inv.name})`, and the file then checked sat.
+    lines.push(`(define-fun ${inv.name} () Bool`);
+    lines.push(`  speckl_unencoded_${inv.name}`);
+    lines.push(')');
+  }
 }
 
 function inferDomainSort(domain: string, stateVars: StateVar[]): string {
@@ -1210,241 +1203,23 @@ function emitBMC(
   renameMap?: Map<string, string>,
   key: string = verify.name
 ): void {
-  const depth = verify.depth || options.verifyDepth;
-  const temporalExpr = verify.temporalExpr;
-  const invariantName = verify.name;
-
-  lines.push(`; Verification: ${temporalExpr}`);
-  lines.push(`; BMC depth: ${depth}`);
-
-  const isAlways = temporalExpr.startsWith('Always(') || temporalExpr.startsWith('always(');
-  const isEventually = temporalExpr.startsWith('Eventually(') || temporalExpr.startsWith('eventually(');
-
-  // Declare state variables at each step — multiple verify blocks unroll the
-  // same steps, so declarations are shared via declaredSteps.
-  lines.push('');
-  lines.push(`; Declare state copies for ${depth} steps`);
-  for (const v of stateVars) {
-    for (let i = 0; i <= depth; i++) {
-      const name = `${v.name}_${i}`;
-      if (declaredSteps.has(name)) continue;
-      declaredSteps.add(name);
-      const sort = z3Sort(v.typeExpr);
-      lines.push(`(declare-const ${name} ${sort})`);
-    }
-  }
-
-  // Init state constraints (from spec init block)
-  lines.push('');
-  lines.push('; Initial state constraints');
-  lines.push('(assert');
-  lines.push('  (and');
-
-  // Assert explicit init-block assignments at step 0 (e.g. `currentTerm == 0`).
-  // Without these, step-0 state is unconstrained and BMC "finds" violations
-  // that are unreachable from the actual initial state.
-  const initAssigns: { target: string; expr: string }[] =
-    (initNode?.assignments ?? []).map(a => ({ target: a.name, expr: a.expr }));
-  for (const a of initAssigns) {
-    const safeTarget = renameTarget(a.target, renameMap);
-    const z3Target = safeTarget.includes('[')
-      ? translateExpr(safeTarget, stateVars, '_0')
-      : `${safeTarget}_0`;
-    const z3Expr = translateExpr(a.expr, stateVars, '_0');
-    lines.push(`    (= ${z3Target} ${z3Expr})`);
-  }
-
-  // Apply init assignments
-  const stateNode = stateVars.length > 0 ? { type: 'state' as const, variables: stateVars } : null;
-  // We need the init block
-  const initMembers = speckName.length > 0 ? undefined : undefined;
-
-  // Default init: use defaultInit from state vars
-  for (const v of stateVars) {
-    if (v.defaultInit) {
-      const z3Val = translateInitValue(v.defaultInit, v.typeExpr);
-      lines.push(`    (= ${v.name}_0 ${z3Val})`);
-    } else {
-      // Default: 0 for Nat/Int, false for Bool, "" for String
-      if (v.typeExpr.type === 'primitive') {
-        switch (v.typeExpr.name) {
-          case 'Nat': case 'Int': lines.push(`    (>= ${v.name}_0 0)`); break;
-          case 'Bool': lines.push(`    (or (= ${v.name}_0 true) (= ${v.name}_0 false))`); break;
-          default: break; // unconstrained
-        }
-      }
-    }
-  }
-
-  lines.push('  )');
-  lines.push(')');
-
-  // Transition constraints for each step
-  lines.push('');
-  lines.push('; Transition constraints');
-  for (let i = 0; i < depth; i++) {
-    const actionNames = nextNode?.actions ?? [];
-    const validActions = actionNames.filter(a => actions.some(act => act.name === a));
-
-    lines.push(`(assert ; Step ${i} → ${i + 1}`);
-    lines.push('  (or');
-
-    for (const aName of validActions) {
-      const action = actions.find(a => a.name === aName);
-      if (!action) continue;
-
-      const guards: string[] = [];
-      const stepAssigns: string[] = [];
-
-      for (const s of action.statements) {
-        if (s.type === 'precondition' || s.type === 'require') {
-          guards.push(s.expr);
-        } else if (s.type === 'assign') {
-          // Rename assignment targets the same way state vars were renamed,
-          // so `exists` targets match the renamed declaration `exists_v`.
-          const safeTarget = renameMap?.get(s.target) ?? s.target;
-          if (s.target.includes('[')) {
-            const z3LHS = translateExpr(renameTarget(s.target, renameMap), stateVars, `_${i + 1}`);
-            const z3RHS = translateInvariantExpr(s.expr, stateVars, `_${i}`, renameMap);
-            stepAssigns.push(`(= ${z3LHS} ${z3RHS})`);
-          } else {
-            const z3RHS = translateInvariantExpr(s.expr, stateVars, `_${i}`, renameMap);
-            stepAssigns.push(`(= ${safeTarget}_${i + 1} ${z3RHS})`);
-          }
-        }
-      }
-
-      if (guards.length > 0 || stepAssigns.length > 0) {
-        lines.push(`    (and ; Action: ${aName}`);
-
-        // Guards at step i
-        for (const g of guards) {
-          const z3Expr = translateInvariantExpr(g, stateVars, `_${i}`, renameMap);
-          lines.push(`      ${z3Expr}`);
-        }
-
-        // Step assignments
-        for (const a of stepAssigns) {
-          lines.push(`      ${a}`);
-        }
-
-        // Frame: unchanged vars
-        const changedVars = new Set(action.statements
-          .filter(s => s.type === 'assign')
-          .map(s => renameMap?.get(s.target.replace(/\[.*\]/, '')) ?? s.target.replace(/\[.*\]/, '')));
-        for (const v of stateVars) {
-          if (!changedVars.has(v.name)) {
-            lines.push(`      (= ${v.name}_${i + 1} ${v.name}_${i})`);
-          }
-        }
-
-        lines.push('    )');
-      }
-    }
-
-    // Stuttering
-    lines.push('    ; Stuttering');
-    lines.push('    (and');
-    for (const v of stateVars) {
-      lines.push(`      (= ${v.name}_${i + 1} ${v.name}_${i})`);
-    }
-    lines.push('    )');
-
-    lines.push('  )');
-    lines.push(')');
-  }
-
-  // Property to check: find invariant and assert its negation at some step
-  lines.push('');
-  lines.push('; Property assertion: not(invariant at some step)');
-
-  if (isAlways && invariantName) {
-    const inv = invariants.find(i => i.name === invariantName);
-    if (inv) {
-      // Invariants using post-state notation (x') cannot be unrolled per-step
-      // yet — their translated instances reference a single free x_post instead
-      // of x_{i+1}, so a negation-assert BMC would "find" spurious violations.
-      // Until post-state unrolling is implemented, degrade to a consistency
-      // check (sat) and say so explicitly.
-      const usesPostState = inv.statements.some(s =>
-        (s.type === 'require' || s.type === 'forall') && String((s as { expr?: string }).expr ?? '').includes("'"));
-
-      // Emit invariant instances BEFORE the property assertion — SMT-LIB2
-      // requires define-funs to precede their use.
-      for (let i = 0; i <= depth; i++) {
-        emitInvariantInstance(lines, inv, stateVars, i, renameMap);
-      }
-
-      if (!usesPostState) {
-        // Always p = for all steps up to depth, p holds
-        // To check: assert there exists step where p fails
-        // If UNSAT: p always holds within bound
-        // If SAT: counterexample found
-        lines.push('(assert');
-        lines.push('  (or');
-        for (let i = 0; i <= depth; i++) {
-          // Nullary define-funs are referenced as bare identifiers, not applications.
-          lines.push(`    (not ${inv.name}_${i})`);
-        }
-        lines.push('  )');
-        lines.push(')');
-      } else {
-        lines.push(`; NOTE: invariant ${invariantName} uses post-state notation (x').`);
-        lines.push('; Per-step unrolling of post-state invariants is not implemented;');
-        lines.push('; this check is degraded to consistency only (no property assertion).');
-      }
-
-      lines.push('');
-      lines.push(`(echo "Checking: Always(${invariantName}) for ${depth} steps")`);
-      // With the negation asserted: unsat proves the property, sat means a
-      // counterexample was found. Degraded checks expect sat (consistency).
-      lines.push(`; speckl-obligation: ${key}`);
-      lines.push(usesPostState
-        ? '; speckl-expect: sat (degraded: post-state invariant, consistency check only)'
-        : '; speckl-expect: unsat');
-      lines.push('(check-sat)');
-
-    } else {
-      lines.push(`; Warning: invariant "${invariantName}" not found in spec`);
-      lines.push(`; speckl-obligation: ${key}`);
-      lines.push('; speckl-expect: sat (degraded: invariant not found in spec, consistency check only)');
-      lines.push('(check-sat)');
-    }
-  } else if (isEventually && invariantName) {
-    // Eventually p = exists step up to depth where p holds
-    // This is approximated for BMC
-    lines.push('(assert');
-    lines.push('  (and');
-    for (let i = 0; i <= depth; i++) {
-      // Nullary define-funs are referenced as bare identifiers, not applications.
-      lines.push(`    (not ${invariantName}_${i})`);
-    }
-    lines.push('  )');
-    lines.push(')');
-
-    // Instances before use (SMT-LIB2 declaration order).
-    for (let i = 0; i <= depth; i++) {
-      const inv = invariants.find(inv => inv.name === invariantName);
-      if (inv) {
-        emitInvariantInstance(lines, inv, stateVars, i, renameMap);
-      }
-    }
-
-    lines.push(`(echo "Checking: Eventually(${invariantName})")`);
-    // We asserted the property never holds within the bound;
-    // unsat proves it eventually holds, sat means it may never hold.
-    lines.push(`; speckl-obligation: ${key}`);
-    lines.push('; speckl-expect: unsat');
-    lines.push('(check-sat)');
-  } else {
-    lines.push(`; Verification property: ${temporalExpr}`);
-    // Free-form temporal expression: no invariant instance to negate, so the
-    // result is only a consistency check — sat means the model is consistent.
-    // The obligation itself is not lowered, so it is reported as unchecked.
-    lines.push(`; speckl-obligation: ${key}`);
-    lines.push('; speckl-expect: sat (degraded: temporal expression not lowered, consistency check only)');
-    lines.push('(check-sat)');
-  }
+  void speckName;
+  void declaredSteps;
+  const depth = options.overrideVerifyDepth
+    ? options.verifyDepth
+    : (verify.depth || options.verifyDepth);
+  emitEncodedBMC(lines, {
+    verifyName: verify.name,
+    temporalExpr: verify.temporalExpr,
+    depth,
+    key,
+    invariants,
+    actions,
+    nextActions: nextNode?.actions ?? actions.map(a => a.name),
+    stateVars,
+    initNode,
+    renameMap,
+  });
 }
 
 function emitInvariantInstance(lines: string[], inv: InvariantNode, stateVars: StateVar[], step: number, renameMap?: Map<string, string>): void {
