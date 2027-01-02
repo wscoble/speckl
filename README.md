@@ -12,6 +12,7 @@ A compiler for SpeckDL — a specification language for state machines. Write wh
               ├── K8s CRDs            ← Kubernetes custom resources  ✓ tested
               ├── OpenAPI 3.1         ← REST API surface  ✓ tested
               ├── n8n workflow JSON    ← workflow JSON; n8n import:workflow is tested
+              ├── native C/LLVM        ← checked, release, and static musl binaries  ✓ tested
               ├── PROV-O (RDF)         ← W3C provenance standard  ✓ tested
               ├── CycloneDX SBOM       ← OWASP software bill of materials  ✓ tested
               └── SPDX SBOM            ← Linux Foundation SBOM standard  ✓ tested
@@ -37,6 +38,7 @@ Run it from `compiler/`:
 ```bash
 node dist/index.js --help
 node dist/index.js ../examples/ToggleSwitch.speckdl -t all -o out
+node dist/index.js native build ../examples/ReviewGate.speckdl -o out-native
 node dist/index.js verify ../examples/ToggleSwitch.speckdl   # Z3 check of every verify block (needs the z3 binary)
 ```
 
@@ -55,6 +57,8 @@ speckl verify ../examples/ToggleSwitch.speckdl
 Add `$HOME/.local/bin` to your shell profile if you want the commands in new terminals. `npm pack` writes `speckl-<version>.tgz` in `compiler/`; delete it when you are done. `speckl verify` needs the `z3` binary (`pacman -S z3`, `apt-get install z3`, or set `Z3_BIN`).
 
 The packed `speckl` does not include `examples/`. `speckl verify` with no spec paths looks for that directory next to the installed package and fails. Pass a spec file or directory, or `--examples <dir>` to use that directory's `.speckl-unchecked.json`. In a checkout, `node dist/index.js verify` with no paths uses this repository's `examples/`.
+
+The native target (`-t native`, `speckl native build|dst|determinism`) is documented in [docs/native-target.md](docs/native-target.md).
 
 Spatial v1 standalone and inline input, its explicit context format, CLI, and package API are documented in [docs/spatial.md](docs/spatial.md). This companion compiler is separate from ordinary SpeckDL target compilation. SpeckDL invariants spill over into Spatial, and the mesh must never be broken; see [Invariants](docs/spatial.md#invariants). [Seeded design brackets](docs/spatial.md#seeded-design-brackets) let you sample static render pins, freeze a choice and vary selected channels. The Panel example includes an optional Blender contact sheet and GLB preview.
 

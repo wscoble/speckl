@@ -1,0 +1,47 @@
+speck TwoPcFix {
+    state {
+        rmState: Map(String, String)
+        tmState: String
+        tmPrepared: Set(String)
+        msgs: Set(Message)
+        rms: Set(String)
+    }
+    init {
+        rms := {"rm1", "rm2", "rm3"}
+        rmState := emptyMap
+        tmState := "init"
+        tmPrepared := emptySet
+        msgs := emptySet
+    }
+    invariant TPTypeOK {
+        tmState in {"init", "committed", "aborted"}
+        tmPrepared subsetOf rms
+    }
+    action Seed {
+        require tmState == "init"
+        rmState["rm1"] := "working"
+        rmState["rm2"] := "working"
+        rmState["rm3"] := "working"
+    }
+    action RMPrepare(rm: String) {
+        require rm in rms
+        require rmState[rm] == "working"
+        rmState[rm] := "prepared"
+        msgs := msgs union {{ type: "Prepared", rm: rm }}
+    }
+    action TMRcvPrepared(rm: String) {
+        require tmState == "init"
+        require { type: "Prepared", rm: rm } in msgs
+        require rm in rms
+        tmPrepared := tmPrepared union {rm}
+    }
+    action TMCommit {
+        require tmState == "init"
+        require tmPrepared == rms
+        tmState := "committed"
+        msgs := msgs union {{ type: "Commit" }}
+        forall rm in rms:
+            rmState[rm] := "committed"
+    }
+    next: Seed | RMPrepare | TMRcvPrepared | TMCommit
+}

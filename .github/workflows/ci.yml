@@ -151,6 +151,47 @@ jobs:
       - name: Compile tests
         run: npm run test:compile
 
+  native-target:
+    name: Native compile target
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: compiler
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: compiler/package.json
+          cache: npm
+          cache-dependency-path: compiler/package-lock.json
+
+      - name: Install clang, LLVM, and musl
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang llvm musl-tools
+          clang --version
+          musl-gcc --version
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Native unit, example, determinism, and 12-factor tests
+        run: npx vitest run src/__tests__/native-target.test.ts
+
+      - name: Native example pipeline
+        run: |
+          node dist/index.js native build ../examples/ReviewGate.speckdl -o /tmp/native-review
+          node dist/index.js native determinism ../examples/ReviewGate.speckdl
+          node dist/index.js native dst ../examples/PodcastPublishing.speckdl --runs 40 --steps 20
+
+      - name: Native vs TypeScript benchmark
+        run: node scripts/bench-native.mjs || true
+
   n8n-live:
     name: n8n live import and resume
     runs-on: ubuntu-latest

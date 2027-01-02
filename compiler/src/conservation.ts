@@ -59,6 +59,7 @@ export const BACKENDS = [
   'cyclonedx',
   'spdx',
   'provenance',
+  'native',
 ] as const;
 
 export type BackendId = typeof BACKENDS[number];
@@ -417,6 +418,25 @@ export const COVERAGE: Record<BackendId, Record<MemberNodeType, CoverageCell>> =
       invariant: 'invariant blocks are not PROV-O entities; verify blocks are',
       next: 'the next-relation is a Z3 concern',
       agent: 'agent blocks are not PROV-O entities',
+    },
+  ),
+  native: row(
+    ['constraint', 'interface', 'event', 'state', 'init', 'action', 'invariant', 'next', 'agent'],
+    { ...wireReject },
+    {
+      import: 'an import is inlined before generation; the import node is not written',
+      input: 'formal-spec inputs are not part of the native state machine',
+      output: 'formal-spec outputs are not part of the native state machine',
+      verify: 'temporal verify blocks are checked by Z3, not by the native binary',
+      provenance: 'provenance clauses are not part of the native binary',
+      review: 'review policy is not part of the native binary',
+      derives: 'derives-from is not part of the native binary',
+      satisfies: 'satisfies is not part of the native binary',
+      author: 'author is not part of the native binary',
+      source: 'source is not part of the native binary',
+      bom: 'toolchain metadata is not part of the native binary',
+      service: 'RPC services are not part of the native binary',
+      lifecycle_metadata: 'Kubernetes lifecycle fields are not part of the native binary',
     },
   ),
 };
