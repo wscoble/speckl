@@ -1,0 +1,16 @@
+bind http AccountLedger {
+  speck AccountLedger
+  refuse 409
+  state GET /state
+  action OpenAccount POST /accounts
+    arg acctId body acctId
+  action CreateTransfer POST /transfers
+    arg tid body tid
+    arg from body from
+    arg to body to
+    arg amount body amount
+  action CommitTransfer POST /transfers/{tid}/commit
+    arg tid path tid
+  action VoidTransfer POST /transfers/{tid}/void
+    arg tid path tid
+}

@@ -188,7 +188,7 @@ jobs:
         run: npm run build
 
       - name: Native unit, example, determinism, and 12-factor tests
-        run: npx vitest run src/__tests__/native-target.test.ts src/__tests__/native-failclosed.test.ts src/__tests__/native-coverage.test.ts
+        run: npx vitest run src/__tests__/native-target.test.ts src/__tests__/native-failclosed.test.ts src/__tests__/native-coverage.test.ts src/__tests__/native-http.test.ts
 
       - name: Native example pipeline
         run: |
@@ -200,9 +200,19 @@ jobs:
           node dist/index.js native build ../examples/SQLitePager.speckdl -o /tmp/native-pager
           node dist/index.js native build ../examples/AccountLedger.speckdl -o /tmp/native-ledger
           node dist/index.js native build ../examples/TwoPhaseCommit.speckdl -o /tmp/native-2pc
+          node dist/index.js openapi ../examples/ToggleSwitch.speckdl -o /tmp/toggle.openapi.json
+          node dist/index.js native http-sim ../examples/ToggleSwitch.speckdl -o /tmp/http-toggle --seed 1 --runs 20 --steps 16
+          node dist/index.js native http-conform ../examples/ToggleSwitch.speckdl -o /tmp/http-toggle
+          node dist/index.js native http-sim ../examples/AccountLedger.speckdl -o /tmp/http-ledger --seed 1 --runs 20 --steps 16
+          node dist/index.js native http-conform ../examples/AccountLedger.speckdl -o /tmp/http-ledger
+          node dist/index.js native http-sim ../examples/TwoPhaseCommit.speckdl -o /tmp/http-2pc --seed 1 --runs 20 --steps 16
+          node dist/index.js native http-conform ../examples/TwoPhaseCommit.speckdl -o /tmp/http-2pc
 
       - name: Native vs TypeScript benchmark
         run: node scripts/bench-native.mjs
+
+      - name: Native HTTP vs TypeScript Node HTTP benchmark
+        run: node scripts/bench-http.mjs
 
   n8n-live:
     name: n8n live import and resume

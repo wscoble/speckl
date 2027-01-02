@@ -1,0 +1,13 @@
+bind http TwoPhaseCommit {
+  speck TwoPhaseCommit
+  refuse 409
+  state GET /state
+  action RMPrepare POST /rm/{rm}/prepare
+    arg rm path rm
+  action TMRcvPrepared POST /tm/prepared/{rm}
+    arg rm path rm
+  action TMCommit POST /tm/commit
+  action TMAbort POST /tm/abort
+  action RMChooseToAbort POST /rm/{rm}/abort
+    arg rm path rm
+}

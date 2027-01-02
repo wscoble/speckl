@@ -1,0 +1,8 @@
+bind http ToggleSwitch {
+  speck ToggleSwitch
+  refuse 409
+  state GET /state
+  query isOn GET /isOn
+  action TurnOn POST /toggle/on
+  action TurnOff POST /toggle/off
+}

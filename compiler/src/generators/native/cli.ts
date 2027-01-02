@@ -2,8 +2,17 @@ import { buildNative, compileNativeSpec, determinismCheck } from './build.js';
 import { NativeError } from './error.js';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
+import fs from 'node:fs';
+import { parseSpeckFile } from '../../parser.js';
+import { expandImports } from '../../imports.js';
+import { lower } from '../../ir/lower.js';
+import { lowerNative, fillRecordFields } from './lower.js';
+import { requireHttpBind } from './bind.js';
+import { openApiFromBind } from './openapi-bind.js';
+import { compileHttpApp, compileHttpStatic, conformHttp, mutationHttpCaught, runHttpSim } from './http-wire.js';
+import { generateNative } from './index.js';
 
-export function runNativeCli(args: string[]): number {
+export async function runNativeCli(args: string[]): Promise<number> {
   const cmd = args[0];
   try {
     if (!cmd || cmd === '--help' || cmd === '-h') {
@@ -11,7 +20,10 @@ export function runNativeCli(args: string[]): number {
       console.log('  speckl native build <file.speckdl> [-o dir] [--no-static] [--no-conform]');
       console.log('  speckl native dst <file.speckdl> [--seed0 N] [--runs N] [--steps N] [--fails FILE]');
       console.log('  speckl native determinism <file.speckdl>');
+      console.log('  speckl native http-conform <file.speckdl> [-o dir]');
+      console.log('  speckl native http-sim <file.speckdl> [--seed N] [--runs N] [--steps N]');
       console.log('  speckl <file.speckdl> -t native -o dir');
+      console.log('  speckl openapi <file.speckdl> [-o file]');
       return cmd ? 0 : 1;
     }
     if (cmd === 'build') {
@@ -69,7 +81,83 @@ export function runNativeCli(args: string[]): number {
       console.log(r.detail);
       return r.ok ? 0 : 1;
     }
+    if (cmd === 'http-conform' || cmd === 'http-sim') {
+      return await runHttpCli(cmd, args);
+    }
     throw new NativeError('(cli)', `unknown native command ${cmd}`);
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : String(e));
+    return 1;
+  }
+}
+
+async function runHttpCli(cmd: string, args: string[]): Promise<number> {
+  const file = args[1];
+  if (!file) throw new NativeError('(cli)', `native ${cmd} needs a spec file`);
+  const clang = spawnSync('clang', ['--version'], { encoding: 'utf8' });
+  if (clang.status !== 0) throw new NativeError('(cli)', 'clang is required');
+  const o = path.resolve(flag(args, '-o') ?? './out-native');
+  const parsed = parseSpeckFile(file);
+  const ast = expandImports(parsed, file);
+  const ir = lower(ast, { filePath: file, resolveImports: true });
+  const models = generateNative(ir, o, ast);
+  if (models.length === 0) throw new NativeError('(cli)', 'no model');
+  const model = models[0];
+  fillRecordFields(model);
+  const bind = requireHttpBind(file, model);
+  const dir = path.join(o, model.name);
+  const bin = compileHttpApp(model, dir);
+  if (cmd === 'http-sim') {
+    const seed = Number(flag(args, '--seed') ?? '1');
+    const runs = Number(flag(args, '--runs') ?? '40');
+    const steps = Number(flag(args, '--steps') ?? '20');
+    const sim = runHttpSim(bin, seed, runs, steps);
+    process.stdout.write(sim.stdout);
+    process.stderr.write(sim.stderr);
+    return sim.status;
+  }
+  const conf = await conformHttp(model, bind, bin);
+  if (!conf.ok) {
+    console.error(conf.mismatches.join('\n'));
+    return 1;
+  }
+  const staticBin = compileHttpStatic(model, dir);
+  const st = await conformHttp(model, bind, staticBin);
+  if (!st.ok) {
+    console.error(st.mismatches.map(m => `static: ${m}`).join('\n'));
+    return 1;
+  }
+  const caught = await mutationHttpCaught(model, bind, dir);
+  if (!caught) {
+    console.error('HTTP mutation was not caught');
+    return 1;
+  }
+  console.log(`http exploration: ${conf.exploration.method} states=${conf.exploration.states} exhausted=${conf.exploration.exhausted}`);
+  console.log('http conformance: pass');
+  console.log('http mutation caught: true');
+  return 0;
+}
+
+export function runOpenApiCli(args: string[]): number {
+  try {
+    const file = args[0];
+    if (!file || file === '--help') {
+      console.log('Usage: speckl openapi <file.speckdl> [-o file]');
+      return file ? 0 : 1;
+    }
+    const parsed = parseSpeckFile(file);
+    const ast = expandImports(parsed, file);
+    const ir = lower(ast, { filePath: file, resolveImports: true });
+    const source = fs.readFileSync(file, 'utf8');
+    const [model] = lowerNative(ir, ast, source);
+    fillRecordFields(model);
+    const bind = requireHttpBind(file, model);
+    const doc = openApiFromBind(bind, model);
+    const out = flag(['openapi', ...args], '-o');
+    const text = JSON.stringify(doc, null, 2) + '\n';
+    if (out) fs.writeFileSync(out, text);
+    else process.stdout.write(text);
+    return 0;
   } catch (e) {
     console.error(e instanceof Error ? e.message : String(e));
     return 1;
@@ -80,3 +168,5 @@ function flag(args: string[], name: string): string | undefined {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : undefined;
 }
+
+export { compileHttpStatic };

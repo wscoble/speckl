@@ -383,12 +383,18 @@ function hasPrime(expr: string): boolean {
 }
 
 export function fillRecordFields(model: NativeModel): void {
+  const names = new Map<string, NativeType>();
+  for (const v of model.vars) names.set(v.name, v.type);
+  for (const a of model.actions) for (const p of a.params) names.set(p.name, p.type);
   const consider = (typeName: string, expr: NativeExpr) => {
     const rec = model.records.find(r => r.name === typeName);
     if (!rec) return;
     if (expr.k === 'record') {
       for (const f of expr.fields) {
-        if (!rec.fields.some(x => x.name === f.name)) rec.fields.push({ name: f.name, type: guessType(f.val) });
+        const guessed = guessType(f.val, names);
+        const existing = rec.fields.find(x => x.name === f.name);
+        if (!existing) rec.fields.push({ name: f.name, type: guessed });
+        else if (existing.type.k === 'int' && guessed.k !== 'int') existing.type = guessed;
       }
     }
   };
@@ -451,11 +457,12 @@ function walkStmt(s: NativeStmt, model: NativeModel, walk: (e: NativeExpr, hint?
   }
 }
 
-function guessType(e: NativeExpr): NativeType {
+function guessType(e: NativeExpr, names?: Map<string, NativeType>): NativeType {
   if (e.k === 'bool') return { k: 'bool' };
   if (e.k === 'int') return { k: 'int' };
   if (e.k === 'str') return { k: 'str' };
   if (e.k === 'null') return { k: 'null' };
+  if (e.k === 'ident' && names?.has(e.name)) return names.get(e.name)!;
   if (e.k === 'record') return { k: 'record', name: 'Anon' };
   return { k: 'int' };
 }

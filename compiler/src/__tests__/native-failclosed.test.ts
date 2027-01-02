@@ -46,12 +46,12 @@ describe('native fail-closed', () => {
     expect(() => compileNative(join(fixturesDir, 'MissingInit.speckdl'))).toThrow(/has no init assignment/);
   });
 
-  it('CLI errors exit nonzero with a message', () => {
-    expect(runNativeCli([])).toBe(1);
-    expect(runNativeCli(['build'])).toBe(1);
-    expect(runNativeCli(['dst'])).toBe(1);
-    expect(runNativeCli(['determinism'])).toBe(1);
-    expect(runNativeCli(['nope'])).toBe(1);
+  it('CLI errors exit nonzero with a message', async () => {
+    expect(await runNativeCli([])).toBe(1);
+    expect(await runNativeCli(['build'])).toBe(1);
+    expect(await runNativeCli(['dst'])).toBe(1);
+    expect(await runNativeCli(['determinism'])).toBe(1);
+    expect(await runNativeCli(['nope'])).toBe(1);
   });
 
   it('reports a non-deterministic rebuild', () => {
@@ -155,9 +155,9 @@ describe('native fail-closed', () => {
     generateNative(ir, dir, ast);
   });
 
-  it.skipIf(!clang)('DST with zero invariants exits nonzero', () => {
+  it.skipIf(!clang)('DST with zero invariants exits nonzero', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'speckl-nat-noinv-'));
-    const status = runNativeCli(['dst', join(fixturesDir, 'NoInv.speckdl'), '-o', dir, '--runs', '2', '--steps', '2']);
+    const status = await runNativeCli(['dst', join(fixturesDir, 'NoInv.speckdl'), '-o', dir, '--runs', '2', '--steps', '2']);
     expect(status).not.toBe(0);
   });
 
@@ -215,9 +215,9 @@ describe('native fail-closed', () => {
     expect(() => buildNative(join(fixturesDir, 'NoInv.speckdl'), { outDir: dir })).toThrow(/zero invariants/);
   }, 60_000);
 
-  it.skipIf(!clang)('CLI dst exits nonzero when an invariant is violated', () => {
+  it.skipIf(!clang)('CLI dst exits nonzero when an invariant is violated', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'speckl-nat-dst-broken-'));
-    const status = runNativeCli(['dst', join(fixturesDir, 'BrokenInv.speckdl'), '-o', dir, '--runs', '8', '--steps', '4']);
+    const status = await runNativeCli(['dst', join(fixturesDir, 'BrokenInv.speckdl'), '-o', dir, '--runs', '8', '--steps', '4']);
     expect(status).not.toBe(0);
   }, 30_000);
 
@@ -298,9 +298,9 @@ describe('native fail-closed', () => {
     expect(r.detail).toMatch(/model directory differs/);
   });
 
-  it.skipIf(!clang)('CLI build of a spec with missing init exits nonzero', () => {
+  it.skipIf(!clang)('CLI build of a spec with missing init exits nonzero', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'speckl-nat-cli-init-'));
-    const status = runNativeCli(['build', join(fixturesDir, 'MissingInit.speckdl'), '-o', dir, '--no-static']);
+    const status = await runNativeCli(['build', join(fixturesDir, 'MissingInit.speckdl'), '-o', dir, '--no-static']);
     expect(status).toBe(1);
   });
 

@@ -87,6 +87,8 @@ function emitAbi(m: NativeModel): string {
   lines.push('uint32_t speckl_intern(const char *s);');
   lines.push('const char *speckl_string(uint32_t id);');
   lines.push('void speckl_canon(const SpecklState *s, char *buf, size_t n);');
+  lines.push('void speckl_state_json(const SpecklState *s, char *buf, size_t n);');
+  lines.push('int32_t speckl_bridge_step(SpecklState *s, uint32_t action, const int64_t *args, uint32_t nargs, int64_t *ret, int32_t *invariant);');
   lines.push('#define SPECKL_INIT speckl_init');
   lines.push('#define SPECKL_INVARIANT speckl_invariant');
   lines.push('#ifdef SPECKL_RELEASE');
@@ -147,7 +149,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends clang llvm musl
 WORKDIR /src
 COPY . /src
 RUN clang -O2 -c ${m.name}_core.c -o core.o && clang -O2 -c ${m.name}_tables.c -o tables.o \\
-    && musl-gcc -static -O2 -o /${m.name.toLowerCase()} speckl_app.c ${m.name}_core.c ${m.name}_tables.c -I.
+    && musl-gcc -static -O2 -o /${m.name.toLowerCase()} speckl_app.c speckl_http.c speckl_http_bind.c vendor/picohttpparser.c ${m.name}_core.c ${m.name}_tables.c -I. -Ivendor
 RUN strip /${m.name.toLowerCase()} || true
 
 FROM scratch
@@ -237,6 +239,7 @@ class CGen {
     this.emitActions();
     this.emitInit();
     this.emitCanon();
+    this.emitStateJson();
     this.emitInvariants();
     this.emitStep();
     L.push('int32_t speckl_step_checked(SpecklState *s, uint32_t action, const int64_t *args, uint32_t nargs, int64_t *ret) {');
@@ -254,6 +257,11 @@ class CGen {
     L.push('    if (st == SPECKL_OK) fired++;');
     L.push('  }');
     L.push('  return fired;');
+    L.push('}');
+    L.push('int32_t speckl_bridge_step(SpecklState *s, uint32_t action, const int64_t *args, uint32_t nargs, int64_t *ret, int32_t *invariant) {');
+    L.push('  int32_t st = SPECKL_STEP(s, action, args, nargs, ret);');
+    L.push('  if (invariant) *invariant = speckl_invariant(s);');
+    L.push('  return st;');
     L.push('}');
     return L.join('\n') + '\n';
   }
@@ -382,6 +390,87 @@ class CGen {
     }
     L.push('}');
     L.push('');
+  }
+
+  emitStateJson(): void {
+    const L = this.lines;
+    L.push('void speckl_state_json(const SpecklState *s, char *buf, size_t n) {');
+    L.push('  size_t off = 0;');
+    L.push('  buf[0] = 0;');
+    L.push('  off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "{");');
+    this.m.vars.forEach((v, i) => {
+      L.push(`  off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "%s\\"${v.name}\\":", ${i ? "\",\"" : "\"\""});`);
+      this.emitJsonVal(`s->${cIdent(v.name)}`, v.type, '  ');
+    });
+    L.push('  off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "}");');
+    L.push('}');
+    L.push('');
+  }
+
+  emitJsonVal(ptr: string, t: NativeType, ind: string): void {
+    const L = this.lines;
+    if (t.k === 'bool') {
+      L.push(`${ind}off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "%s", ${ptr} ? "true" : "false");`);
+    } else if (t.k === 'int' || t.k === 'bytes') {
+      L.push(`${ind}off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "%lld", (long long)${ptr});`);
+    } else if (t.k === 'str') {
+      L.push(`${ind}off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "\\"%s\\"", speckl_string((uint32_t)${ptr}));`);
+    } else if (t.k === 'record') {
+      const rec = this.rec(t.name);
+      L.push(`${ind}off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "{");`);
+      rec.fields.forEach((f, i) => {
+        L.push(`${ind}off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "%s\\"${f.name}\\":", ${i ? "\",\"" : "\"\""});`);
+        this.emitJsonVal(`${ptr}.${cIdent(f.name)}`, f.type, ind);
+      });
+      L.push(`${ind}off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "}");`);
+    } else if (t.k === 'option') {
+      L.push(`${ind}if (!${ptr}.has) off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "null");`);
+      L.push(`${ind}else {`);
+      this.emitJsonVal(`${ptr}.val`, t.of, ind + '  ');
+      L.push(`${ind}}`);
+    } else if (t.k === 'set' && t.elem.k === 'int') {
+      L.push(`${ind}{ int _first = 1; off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "[");`);
+      L.push(`${ind}  for (int64_t _i = 0; _i < SPECKL_NAT_CAP; _i++) if (${ptr}[_i]) {`);
+      L.push(`${ind}    off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "%s%lld", _first ? "" : ",", (long long)_i); _first = 0; }`);
+      L.push(`${ind}  off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "]"); }`);
+    } else if (t.k === 'map' && t.key.k === 'int') {
+      L.push(`${ind}{ int _first = 1; off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "{");`);
+      L.push(`${ind}  for (int64_t _i = 0; _i < SPECKL_NAT_CAP; _i++) if (${ptr}_present[_i]) {`);
+      L.push(`${ind}    off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "%s\\"%lld\\":", _first ? "" : ",", (long long)_i);`);
+      if (t.val.k === 'record') this.emitJsonVal(`${ptr}[_i]`, t.val, ind + '    ');
+      else L.push(`${ind}    off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "%lld", (long long)${ptr}[_i]);`);
+      L.push(`${ind}    _first = 0; }`);
+      L.push(`${ind}  off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "}"); }`);
+    } else if (t.k === 'set' && t.elem.k === 'record') {
+      L.push(`${ind}{ int _first = 1; off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "[");`);
+      L.push(`${ind}  for (uint32_t _i = 0; _i < ${ptr}.len; _i++) {`);
+      L.push(`${ind}    if (!_first) off += (size_t)snprintf(buf + off, off < n ? n - off : 0, ","); _first = 0;`);
+      this.emitJsonVal(`${ptr}.items[_i]`, t.elem, ind + '    ');
+      L.push(`${ind}  }`);
+      L.push(`${ind}  off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "]"); }`);
+    } else if (t.k === 'set' && t.elem.k === 'str') {
+      L.push(`${ind}{ off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "[");`);
+      L.push(`${ind}  for (uint32_t _i = 0; _i < ${ptr}.len; _i++) off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "%s\\"%s\\"", _i ? "," : "", speckl_string((uint32_t)${ptr}.keys[_i]));`);
+      L.push(`${ind}  off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "]"); }`);
+    } else if (t.k === 'set') {
+      L.push(`${ind}{ off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "[");`);
+      L.push(`${ind}  for (uint32_t _i = 0; _i < ${ptr}.len; _i++) off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "%s%lld", _i ? "," : "", (long long)${ptr}.keys[_i]);`);
+      L.push(`${ind}  off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "]"); }`);
+    } else if (t.k === 'map' && t.key.k === 'str' && t.val.k === 'str') {
+      L.push(`${ind}{ off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "{");`);
+      L.push(`${ind}  for (uint32_t _i = 0; _i < ${ptr}.len; _i++) if (${ptr}.slots[_i].used) off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "%s\\"%s\\":\\"%s\\"", _i ? "," : "", speckl_string((uint32_t)${ptr}.slots[_i].key), speckl_string((uint32_t)${ptr}.slots[_i].val));`);
+      L.push(`${ind}  off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "}"); }`);
+    } else if (t.k === 'map') {
+      L.push(`${ind}{ off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "{");`);
+      L.push(`${ind}  for (uint32_t _i = 0; _i < ${ptr}.len; _i++) if (${ptr}.slots[_i].used) off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "%s\\"%lld\\":%lld", _i ? "," : "", (long long)${ptr}.slots[_i].key, (long long)${ptr}.slots[_i].val);`);
+      L.push(`${ind}  off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "}"); }`);
+    } else if (t.k === 'list') {
+      L.push(`${ind}{ off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "[");`);
+      L.push(`${ind}  for (uint32_t _i = 0; _i < ${ptr}.len; _i++) off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "%s%lld", _i ? "," : "", (long long)${ptr}.items[_i]);`);
+      L.push(`${ind}  off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "]"); }`);
+    } else {
+      L.push(`${ind}off += (size_t)snprintf(buf + off, off < n ? n - off : 0, "null");`);
+    }
   }
 
   emitCanonVal(ptr: string, t: NativeType, ind: string): void {

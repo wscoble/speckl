@@ -50,7 +50,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json && node -e \"require('fs').copyFileSync('src/generators/agent/mcp-tools.mjs','dist/generators/agent/mcp-tools.mjs'); require('fs').mkdirSync('dist/generators/native/runtime',{recursive:true}); for (const f of ['speckl_runtime.c','speckl_app.c','speckl_dst.c']) require('fs').copyFileSync('src/generators/native/runtime/'+f,'dist/generators/native/runtime/'+f)\"",
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json && node -e \"const fs=require('fs'); const path=require('path'); fs.copyFileSync('src/generators/agent/mcp-tools.mjs','dist/generators/agent/mcp-tools.mjs'); const src='src/generators/native/runtime'; const dst='dist/generators/native/runtime'; fs.mkdirSync(path.join(dst,'vendor'),{recursive:true}); for (const f of ['speckl_runtime.c','speckl_app.c','speckl_dst.c','speckl_http.c','speckl_http.h','vendor/picohttpparser.c','vendor/picohttpparser.h','vendor/LICENSE.picohttpparser','vendor/PICOHTTPPARSER_REV']) fs.copyFileSync(path.join(src,f), path.join(dst,f));\"",
     "test": "vitest run",
     "test:compile": "node scripts/test-compile.mjs",
     "verify": "node scripts/verify-z3.mjs",
