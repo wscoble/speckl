@@ -26,20 +26,22 @@ The build replays a seeded trace against the checked, release, and static binari
 
 Mutation flips the first action guard, return, or assignment in the core and requires the conformance gate to fail.
 
-Invariant violations are reported. They do not disable the gate. SQLiteWAL and SQLitePager currently violate invariants as written; once those specs compile, the native build reports the violations and still requires the binary to match the model.
+Invariant violations are reported. They do not disable the gate. The native build still requires the binary to match the model.
 
 DST refuses a spec with zero invariants and exits nonzero. DST also refuses more than 32 invariants or more than 64 actions. A DST run that finds a violation also exits nonzero. Capacity overflow traps: a Nat index outside `SPECKL_NAT_CAP`, a full associative store, an oversized list, or a string argument outside the intern table restores the previous state and returns status 4. Init overflow aborts. An action with more than `SPECKL_MAX_PARAMS` parameters fails at compile time. A missing `musl-gcc` fails a static build. A conformance mismatch, an uncaught mutation, or a non-deterministic rebuild fails the native build.
 
 ## Init
 
-Init comes from the IR. If the parser dropped an `init` assignment, native compilation fails with `state variable "…" has no init assignment`. The native target does not re-read `==` init lines.
+Init comes from the IR. A missing `init` assignment fails with `state variable "…" has no init assignment`. The native target does not invent defaults. Init-block `let` bindings that are not state variables are substituted into later init assignments.
 
 ## Runtime
 
 The generated app reads `PORT` and `--port` (flags override env), exits 78 on config errors, writes JSON logs, and stops on SIGTERM. The container recipe builds a static musl binary and copies it into `scratch`.
 
-## Gaps on current main
+## Examples
 
-These examples fail closed until the parser records `init` lines written with `==`, or until a missing init block is added in the spec: ToggleSwitch, SQLiteWAL, SQLitePager, AccountLedger, TwoPhaseCommit, Paxos, KafkaKRaft, Raft, TigerBeetleLedger, OAuth2AuthorizationCode, PreconditionTest.
+ToggleSwitch, SQLiteWAL, SQLitePager, AccountLedger, TwoPhaseCommit, ReviewGate, HeaderAuthGate, AgentPolicy, DeployGate, ClaudeCodePolicy, PodcastPublishing, PanelSpec, and WeatherGate compile natively. The native build checks conformance and mutation for those specs.
 
-RetryHandler is not a state machine. TEF uses nested record constructors the expression parser does not accept. KafkaKRaft list parameters and primed invariants remain unsupported. Spatial specs are out of scope beyond PanelSpec, which compiles.
+## Gaps
+
+RetryHandler is not a state machine. TEF uses nested record constructors the expression parser does not accept. KafkaKRaft list parameters and primed invariants remain unsupported. Paxos, KafkaKRaft, Raft, TigerBeetleLedger, and OAuth2AuthorizationCode are not in the native CI matrix. Spatial specs are out of scope beyond PanelSpec, which compiles.

@@ -1,0 +1,16 @@
+speck MissingInit {
+    state {
+        n: Nat
+        m: Nat
+    }
+    init {
+        n := 0
+    }
+    invariant NonNeg {
+        n >= 0
+    }
+    action Inc {
+        n := n + 1
+    }
+    next: Inc
+}

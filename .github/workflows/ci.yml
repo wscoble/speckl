@@ -188,9 +188,14 @@ jobs:
           node dist/index.js native build ../examples/ReviewGate.speckdl -o /tmp/native-review
           node dist/index.js native determinism ../examples/ReviewGate.speckdl
           node dist/index.js native dst ../examples/PodcastPublishing.speckdl --runs 40 --steps 20
+          node dist/index.js native build ../examples/ToggleSwitch.speckdl -o /tmp/native-toggle
+          node dist/index.js native build ../examples/SQLiteWAL.speckdl -o /tmp/native-wal
+          node dist/index.js native build ../examples/SQLitePager.speckdl -o /tmp/native-pager
+          node dist/index.js native build ../examples/AccountLedger.speckdl -o /tmp/native-ledger
+          node dist/index.js native build ../examples/TwoPhaseCommit.speckdl -o /tmp/native-2pc
 
       - name: Native vs TypeScript benchmark
-        run: node scripts/bench-native.mjs || true
+        run: node scripts/bench-native.mjs
 
   n8n-live:
     name: n8n live import and resume

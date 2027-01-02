@@ -171,6 +171,23 @@ function buildTrace(model: NativeModel, interp: NativeInterp): { text: string; e
   const inv0 = interp.checkInvariants(st);
   expect.push(`init ${inv0.ok ? 1 : 0} ${interpCanon(model, interp, st)}`);
 
+  // Directed prefix: fire the first action once with arguments the model
+  // accepts, and once with arguments it refuses, so a flipped first guard
+  // changes the replay.
+  if (model.actions.length > 0) {
+    const first = model.actions[0];
+    const accepted = firstAcceptedArgs(model, interp, st, 0);
+    const refused = firstRefusedArgs(model, interp, st, 0);
+    for (const args of [refused, accepted]) {
+      if (!args) continue;
+      lines.push(`step 0${args.length ? ' ' + args.join(' ') : ''}`);
+      const step = interp.step(st, 0, args);
+      st = step.state;
+      expect.push(`step 0 ${step.status} ${step.ret} ${step.invariant ? 1 : 0} ${interpCanon(model, interp, st)}`);
+    }
+    void first;
+  }
+
   // Seeded walk.
   let rng = 20270102;
   const next = () => {
@@ -199,6 +216,45 @@ function buildTrace(model: NativeModel, interp: NativeInterp): { text: string; e
   expect.push(`inv ${inv.ok ? 1 : 0}`);
   for (const name of inv.broken) expect.push(`broken ${name}`);
   return { text: lines.join('\n') + '\n', expect };
+}
+
+function argCandidates(model: NativeModel, action: NativeModel['actions'][number]): bigint[][] {
+  if (action.params.length === 0) return [[]];
+  const domains = action.params.map(p => {
+    if (p.type.k === 'bool') return [0n, 1n];
+    if (p.type.k === 'str') return Array.from({ length: Math.max(model.strings.length, 1) }, (_, i) => BigInt(i));
+    return [0n, 1n, 2n, 3n, 4n, 5n, 6n];
+  });
+  const out: bigint[][] = [];
+  const walk = (i: number, cur: bigint[]) => {
+    if (out.length >= 64) return;
+    if (i === domains.length) { out.push(cur.slice()); return; }
+    for (const v of domains[i]) {
+      cur.push(v);
+      walk(i + 1, cur);
+      cur.pop();
+    }
+  };
+  walk(0, []);
+  return out;
+}
+
+function firstAcceptedArgs(model: NativeModel, interp: NativeInterp, st: ReturnType<NativeInterp['init']>, actionId: number): bigint[] | null {
+  const action = model.actions[actionId];
+  if (!action) return null;
+  for (const args of argCandidates(model, action)) {
+    if (interp.step(st, actionId, args).status === 0) return args;
+  }
+  return null;
+}
+
+function firstRefusedArgs(model: NativeModel, interp: NativeInterp, st: ReturnType<NativeInterp['init']>, actionId: number): bigint[] | null {
+  const action = model.actions[actionId];
+  if (!action) return null;
+  for (const args of argCandidates(model, action)) {
+    if (interp.step(st, actionId, args).status === 1) return args;
+  }
+  return null;
 }
 
 function interpCanon(model: NativeModel, interp: NativeInterp, st: ReturnType<NativeInterp['init']>): string {

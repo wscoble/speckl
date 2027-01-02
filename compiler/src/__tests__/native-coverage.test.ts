@@ -82,6 +82,15 @@ describe('native coverage', () => {
     expect(() => irExprToNative('T', { kind: 'float_lit', value: 1.2 })).toThrow(/floating-point/);
     expect(() => irExprToNative('T', undefined)).toThrow(/missing expression/);
     expect(irExprToNative('T', { kind: 'bool_lit', value: false, parseFailed: true, source: 'n >= 0' }).k).toBe('binop');
+    expect(irExprToNative('T', {
+      kind: 'map_lit',
+      entries: [{ key: { kind: 'int_lit', value: 0 }, value: { kind: 'int_lit', value: 1 } }],
+    }).k).toBe('map');
+    expect(irExprToNative('T', {
+      kind: 'set_lit',
+      elements: [{ kind: 'string_lit', value: 'rm1' }],
+    }).k).toBe('set');
+    expect(parseNativeExpr('T', 'tmState == "committed" implies forall rm in rms: rmState[rm] == "committed"').k).toBe('binop');
   });
 
   it('interprets collection fixtures and reports a broken invariant', () => {

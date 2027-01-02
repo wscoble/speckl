@@ -309,6 +309,19 @@ class CGen {
       if (type.k === 'map' && type.key.k === 'int') this.lines.push(`  memset(s->${cIdent(name)}_present, 0, sizeof(s->${cIdent(name)}_present));`);
       return;
     }
+    if (type.k === 'map' && expr.k === 'call' && expr.fn === 'mapKeys' && expr.args.length === 2) {
+      this.lines.push(`  memset(&s->${cIdent(name)}, 0, sizeof(s->${cIdent(name)}));`);
+      if (type.key.k === 'int' && isScalarC(type.val)) this.lines.push(`  memset(s->${cIdent(name)}_present, 0, sizeof(s->${cIdent(name)}_present));`);
+      const keys = expr.args[0];
+      const val = this.expr(expr.args[1], emptyEnv(), type.val);
+      if (keys.k === 'set') {
+        for (const el of keys.elems) {
+          this.lines.push(`  ${this.mapStore('s->' + cIdent(name), type, this.expr(el, emptyEnv(), type.key), val)};`);
+        }
+        return;
+      }
+      nativeFail(this.m.name, `mapKeys init for ${name} needs a set literal`);
+    }
     if (type.k === 'map' && expr.k === 'map') {
       for (const en of expr.entries) {
         const k = this.expr(en.key, emptyEnv());
@@ -819,8 +832,16 @@ class CGen {
           const place = this.expr(e.domain.target, env);
           return `({ int _ok${id}=1; for (int64_t ${cIdent(e.name)}=0; ${cIdent(e.name)}<SPECKL_NAT_CAP; ${cIdent(e.name)}++) { if (!${place}_present[${cIdent(e.name)}]) continue; if (!(${this.expr(e.body, inner)})) { _ok${id}=0; break; } } _ok${id}; })`;
         }
+        if (mt.k === 'map') {
+          const place = this.expr(e.domain.target, env);
+          return `({ int _ok${id}=1; for (uint32_t _i=0; _i<${place}.len; _i++) { int64_t ${cIdent(e.name)} = ${place}.slots[_i].key; if (!(${this.expr(e.body, inner)})) { _ok${id}=0; break; } } _ok${id}; })`;
+        }
       }
-      return `({ int _ok${id}=1; for (int64_t ${cIdent(e.name)}=0; ${cIdent(e.name)}<SPECKL_NAT_CAP; ${cIdent(e.name)}++) { if (!(${this.expr(e.body, inner)})) { _ok${id}=0; break; } } _ok${id}; })`;
+      if (dt.k === 'set' && e.domain.k === 'ident') {
+        const place = this.place(e.domain.name, env);
+        return `({ int _ok${id}=1; for (uint32_t _i=0; _i<${place}.len; _i++) { int64_t ${cIdent(e.name)} = ${place}.keys[_i]; if (!(${this.expr(e.body, inner)})) { _ok${id}=0; break; } } _ok${id}; })`;
+      }
+      nativeFail(this.m.name, `forall domain not supported: ${JSON.stringify(e.domain)}`);
     }
     nativeFail(this.m.name, `forall domain not supported: ${JSON.stringify(e.domain)}`);
   }
@@ -846,6 +867,26 @@ class CGen {
       if (lt?.k === 'set' && rt?.k === 'set') {
         return `({ int _ok${id}=1; for (uint32_t _i=0; _i<${this.place(left.name, env)}.len; _i++) { if (!speckl_assoc_set_has(&${this.place(right.name, env)}, ${this.place(left.name, env)}.keys[_i])) { _ok${id}=0; break; } } _ok${id}; })`;
       }
+    }
+    if (left.k === 'field' && left.field === 'values') {
+      const mt = this.infer(left.target, env);
+      if (mt.k === 'map' && mt.key.k === 'str') {
+        const place = this.expr(left.target, env);
+        const checks = this.subsetMemberChecks(right, `${place}.slots[_i].val`, env);
+        return `({ int _ok${id}=1; for (uint32_t _i=0; _i<${place}.len; _i++) { if (!(${checks})) { _ok${id}=0; break; } } _ok${id}; })`;
+      }
+    }
+    nativeFail(this.m.name, 'subsetOf C emission is not implemented for this shape');
+  }
+
+  subsetMemberChecks(right: NativeExpr, item: string, env: Env): string {
+    if (right.k === 'set') {
+      if (right.elems.length === 0) return '0';
+      return right.elems.map(el => `((${item}) == (${this.expr(el, env)}))`).join(' || ');
+    }
+    if (right.k === 'ident') {
+      const rt = this.varType(right.name, env);
+      if (rt?.k === 'set' && rt.elem.k !== 'int') return `speckl_assoc_set_has(&${this.place(right.name, env)}, ${item})`;
     }
     nativeFail(this.m.name, 'subsetOf C emission is not implemented for this shape');
   }

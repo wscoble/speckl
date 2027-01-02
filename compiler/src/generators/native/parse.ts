@@ -1,10 +1,8 @@
 // Native expression and statement parsing.
 //
-// The shared IR lowerer still drops set/map/record literals and forall
-// (parseFailed placeholders) and keeps if/forall statements as raw text.
-// The native lowerer re-parses those source strings with the compiler's
-// expression parser plus a small forall/subsetOf wrapper. parseFailed
-// without a recoverable source is an error.
+// IR now carries map_lit and set_lit, and structured if statements.
+// parseFailed placeholders still recover from source when present.
+// parseFailed without a recoverable source is an error.
 
 import { parseExpressionComplete } from '../../expr/index.js';
 import type { Expr } from '../../expr/ast.js';
@@ -77,6 +75,10 @@ export function irExprToNative(spec: string, e: IRExpr | undefined, hint?: strin
         return { k: 'binop', op: 'implies', left: irExprToNative(spec, e.args[0]), right: irExprToNative(spec, e.args[1]) };
       }
       return { k: 'call', fn: e.fn, args: e.args.map(a => irExprToNative(spec, a)) };
+    case 'map_lit':
+      return { k: 'map', entries: e.entries.map(en => ({ key: irExprToNative(spec, en.key), val: irExprToNative(spec, en.value) })) };
+    case 'set_lit':
+      return { k: 'set', elems: e.elements.map(el => irExprToNative(spec, el)) };
     default:
       nativeFail(spec, `unsupported IR expression kind ${(e as IRExpr).kind}`);
   }
@@ -135,6 +137,13 @@ function exprToNative(spec: string, e: Expr): NativeExpr {
         cond: exprToNative(spec, e.condition),
         then: exprToNative(spec, e.thenBranch),
         else: e.elseBranch ? exprToNative(spec, e.elseBranch) : null,
+      };
+    case 'forall':
+      return {
+        k: 'forall',
+        name: e.variable,
+        domain: exprToNative(spec, e.domain),
+        body: exprToNative(spec, e.body),
       };
     case 'range': {
       const end = e.end.kind === 'literal' && e.end.type === 'number'

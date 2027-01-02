@@ -41,17 +41,24 @@ function lowerSpeck(speck: IRSpeck, astSpeck: SpeckNode | undefined, sourceText?
   const enums = collectEnums(aliases, astSpeck);
 
   const vars: NativeVar[] = [];
-  const initByName = new Map(beh.init.map(a => [a.target, a.expr]));
   const astState = astSpeck.members.find((m): m is StateNode => m.type === 'state');
   if (!astState) nativeFail(spec, 'state block is missing');
+  const stateNames = new Set(astState.variables.map(v => v.name));
+  const initLets = new Map<string, NativeExpr>();
+  const initByName = new Map<string, NativeExpr>();
+  for (const a of beh.init) {
+    const expr = substLets(irExprToNative(spec, a.expr, `init ${a.target}`), initLets);
+    if (stateNames.has(a.target)) initByName.set(a.target, expr);
+    else initLets.set(a.target, expr);
+  }
 
   for (const v of astState.variables) {
     const type = resolveType(spec, v.typeExpr, records, aliases);
-    const initIr = initByName.get(v.name);
-    if (!initIr) {
+    const initExpr = initByName.get(v.name);
+    if (!initExpr) {
       nativeFail(spec, `state variable "${v.name}" has no init assignment (init is empty or was not captured)`);
     }
-    vars.push({ name: v.name, type, init: irExprToNative(spec, initIr, `init ${v.name}`) });
+    vars.push({ name: v.name, type, init: coerceExpr(initExpr, type, records, vars) });
   }
 
   inferRecordsFromInits(records, vars);
@@ -60,6 +67,7 @@ function lowerSpeck(speck: IRSpeck, astSpeck: SpeckNode | undefined, sourceText?
   for (const action of beh.actions) {
     actions.push(lowerAction(spec, action, astSpeck, records, aliases));
   }
+  coerceActions(actions, vars, records);
   if (beh.agent) {
     const stageVar = beh.agent.stages?.variable ?? 'stage';
     for (const aw of beh.agent.awaits) {
@@ -170,8 +178,15 @@ function lowerStmt(spec: string, s: IRStmt, action: string): NativeStmt[] {
       return [{ k: 'emit', event: s.event ?? '' }];
     case 'return':
       return [{ k: 'return', expr: irExprToNative(spec, s.expr, `${action} return`) }];
-    case 'if':
-      nativeFail(spec, `action ${action}: if statement was not lowered and has no raw text`);
+    case 'if': {
+      if (!s.expr) nativeFail(spec, `action ${action}: if statement was not lowered and has no raw text`);
+      return [{
+        k: 'if',
+        cond: irExprToNative(spec, s.expr, `${action} if`),
+        then: (s.thenBlock ?? []).flatMap(inner => lowerStmt(spec, inner, action)),
+        else: (s.elseBlock ?? []).flatMap(inner => lowerStmt(spec, inner, action)),
+      }];
+    }
     default:
       nativeFail(spec, `action ${action}: unsupported statement ${s.kind}`);
   }
@@ -356,7 +371,7 @@ function extractBlock(source: string, name: string): string | undefined {
   if (first) body.push(first);
   for (let i = start + 1; i < lines.length; i++) {
     if (/^\s*\}/.test(lines[i])) break;
-    if (/^\s*(?:invariant|constraint|action|next:|verify|agent|init|state)\b/.test(lines[i])) break;
+    if (/^\s*(?:invariant|constraint|action|verify|agent|init|state)\b/.test(lines[i]) || /^\s*next\s*:/.test(lines[i])) break;
     body.push(lines[i]);
   }
   const text = body.join('\n').trim();
@@ -443,4 +458,112 @@ function guessType(e: NativeExpr): NativeType {
   if (e.k === 'null') return { k: 'null' };
   if (e.k === 'record') return { k: 'record', name: 'Anon' };
   return { k: 'int' };
+}
+
+function substLets(expr: NativeExpr, lets: Map<string, NativeExpr>): NativeExpr {
+  if (expr.k === 'ident' && lets.has(expr.name)) return lets.get(expr.name)!;
+  switch (expr.k) {
+    case 'field': return { ...expr, target: substLets(expr.target, lets) };
+    case 'index': return { ...expr, target: substLets(expr.target, lets), index: substLets(expr.index, lets) };
+    case 'unop': return { ...expr, expr: substLets(expr.expr, lets) };
+    case 'binop': return { ...expr, left: substLets(expr.left, lets), right: substLets(expr.right, lets) };
+    case 'call': return { ...expr, args: expr.args.map(a => substLets(a, lets)) };
+    case 'set': return { ...expr, elems: expr.elems.map(a => substLets(a, lets)) };
+    case 'map': return { ...expr, entries: expr.entries.map(en => ({ key: substLets(en.key, lets), val: substLets(en.val, lets) })) };
+    case 'record': return { ...expr, fields: expr.fields.map(f => ({ ...f, val: substLets(f.val, lets) })) };
+    case 'forall': return { ...expr, domain: substLets(expr.domain, lets), body: substLets(expr.body, lets) };
+    case 'if': return { ...expr, cond: substLets(expr.cond, lets), then: substLets(expr.then, lets), else: expr.else ? substLets(expr.else, lets) : null };
+    default: return expr;
+  }
+}
+
+function mapAsRecord(expr: Extract<NativeExpr, { k: 'map' }>): Extract<NativeExpr, { k: 'record' }> | null {
+  if (!expr.entries.every(en => en.key.k === 'str')) return null;
+  return { k: 'record', fields: expr.entries.map(en => ({ name: (en.key as Extract<NativeExpr, { k: 'str' }>).v, val: en.val })) };
+}
+
+function coerceExpr(expr: NativeExpr, hint: NativeType | undefined, records: NativeRecord[], vars: NativeVar[] = []): NativeExpr {
+  switch (expr.k) {
+    case 'map': {
+      const mapped: NativeExpr = {
+        k: 'map',
+        entries: expr.entries.map(en => ({
+          key: coerceExpr(en.key, hint?.k === 'map' ? hint.key : undefined, records, vars),
+          val: coerceExpr(en.val, hint?.k === 'map' ? hint.val : undefined, records, vars),
+        })),
+      };
+      if (hint?.k === 'record') {
+        const rec = mapAsRecord(mapped as Extract<NativeExpr, { k: 'map' }>);
+        if (!rec) nativeFail('coerce', 'record literal keys must be strings');
+        return { k: 'record', fields: rec.fields.map(f => ({ ...f, val: coerceExpr(f.val, records.find(r => r.name === hint.name)?.fields.find(x => x.name === f.name)?.type, records, vars) })) };
+      }
+      return mapped;
+    }
+    case 'set':
+      return { k: 'set', elems: expr.elems.map(el => coerceExpr(el, hint?.k === 'set' ? hint.elem : undefined, records, vars)) };
+    case 'record':
+      return { k: 'record', fields: expr.fields.map(f => ({ ...f, val: coerceExpr(f.val, undefined, records, vars) })) };
+    case 'field': return { ...expr, target: coerceExpr(expr.target, undefined, records, vars) };
+    case 'index': return { ...expr, target: coerceExpr(expr.target, undefined, records, vars), index: coerceExpr(expr.index, undefined, records, vars) };
+    case 'unop': return { ...expr, expr: coerceExpr(expr.expr, undefined, records, vars) };
+    case 'binop': {
+      const membership = expr.op === 'in' || expr.op === '!in' || expr.op === 'notin' || expr.op === 'notIn';
+      const rightName = membership && expr.right.k === 'ident' ? expr.right.name : undefined;
+      const rightType = rightName ? vars.find(v => v.name === rightName)?.type : undefined;
+      const leftHint = membership && rightType?.k === 'set' ? rightType.elem : hint;
+      const rightHint = expr.op === 'union' || expr.op === 'diff' || expr.op === '\\' ? hint : undefined;
+      return { ...expr, left: coerceExpr(expr.left, leftHint, records, vars), right: coerceExpr(expr.right, rightHint, records, vars) };
+    }
+    case 'call': return { ...expr, args: expr.args.map(a => coerceExpr(a, undefined, records, vars)) };
+    case 'forall': return { ...expr, domain: coerceExpr(expr.domain, undefined, records, vars), body: coerceExpr(expr.body, undefined, records, vars) };
+    case 'if': return { ...expr, cond: coerceExpr(expr.cond, undefined, records, vars), then: coerceExpr(expr.then, hint, records, vars), else: expr.else ? coerceExpr(expr.else, hint, records, vars) : null };
+    default: return expr;
+  }
+}
+
+function coerceLet(expr: NativeExpr, records: NativeRecord[], vars: NativeVar[]): NativeExpr {
+  const coerced = coerceExpr(expr, undefined, records, vars);
+  if (coerced.k !== 'map') return coerced;
+  const rec = mapAsRecord(coerced);
+  if (!rec) return coerced;
+  const names = rec.fields.map(f => f.name);
+  const match = records.find(r => names.every(n => r.fields.length === 0 || r.fields.some(f => f.name === n)));
+  return match ? coerceExpr(coerced, { k: 'record', name: match.name }, records, vars) : coerced;
+}
+
+function coerceStmt(stmt: NativeStmt, vars: NativeVar[], records: NativeRecord[], locals: Map<string, NativeType>): NativeStmt {
+  if (stmt.k === 'assign') {
+    const t = vars.find(v => v.name === stmt.target)?.type ?? locals.get(stmt.target);
+    const hint = stmt.index && t?.k === 'map' ? t.val : t;
+    return { ...stmt, index: stmt.index ? coerceExpr(stmt.index, t?.k === 'map' ? t.key : undefined, records, vars) : undefined, value: coerceExpr(stmt.value, hint, records, vars) };
+  }
+  if (stmt.k === 'let') {
+    const value = coerceLet(stmt.value, records, vars);
+    if (value.k === 'record') {
+      const rec = records.find(r => value.fields.every(f => r.fields.length === 0 || r.fields.some(x => x.name === f.name)));
+      if (rec) locals.set(stmt.name, { k: 'record', name: rec.name });
+    }
+    return { ...stmt, value };
+  }
+  if (stmt.k === 'if') {
+    return {
+      ...stmt,
+      cond: coerceExpr(stmt.cond, undefined, records, vars),
+      then: stmt.then.map(s => coerceStmt(s, vars, records, new Map(locals))),
+      else: stmt.else.map(s => coerceStmt(s, vars, records, new Map(locals))),
+    };
+  }
+  if (stmt.k === 'forall') {
+    return { ...stmt, domain: coerceExpr(stmt.domain, undefined, records, vars), body: stmt.body.map(s => coerceStmt(s, vars, records, new Map(locals))) };
+  }
+  if (stmt.k === 'require') return { ...stmt, expr: coerceExpr(stmt.expr, undefined, records, vars) };
+  if (stmt.k === 'return') return { ...stmt, expr: coerceExpr(stmt.expr, undefined, records, vars) };
+  return stmt;
+}
+
+function coerceActions(actions: NativeAction[], vars: NativeVar[], records: NativeRecord[]): void {
+  for (const action of actions) {
+    const locals = new Map<string, NativeType>();
+    action.stmts = action.stmts.map(s => coerceStmt(s, vars, records, locals));
+  }
 }

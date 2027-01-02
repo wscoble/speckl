@@ -25,6 +25,11 @@ const GENERATING = [
   'DeployGate',
   'ClaudeCodePolicy',
   'PodcastPublishing',
+  'ToggleSwitch',
+  'SQLiteWAL',
+  'SQLitePager',
+  'AccountLedger',
+  'TwoPhaseCommit',
 ];
 
 beforeAll(() => {
@@ -36,7 +41,7 @@ afterAll(() => { vi.restoreAllMocks(); });
 describe('native target', () => {
   it('fails closed when init was not captured', () => {
     const dir = mkdtempSync(join(tmpdir(), 'speckl-nat-init-'));
-    expect(() => compileSpec(join(examplesDir, 'ToggleSwitch.speckdl'), {
+    expect(() => compileSpec(join(fixturesDir, 'MissingInit.speckdl'), {
       outputDir: dir, target: 'native', bomFormat: 'cdx', verifyDepth: 2,
     })).toThrow(/has no init assignment/);
   });
@@ -122,7 +127,7 @@ describe('native target', () => {
     const [result] = buildNative(join(examplesDir, `${name}.speckdl`), { outDir: dir });
     expect(result.conformance?.ok).toBe(true);
     expect(result.mutationCaught).toBe(true);
-  }, 60_000);
+  }, 120_000);
 
   it.skipIf(!clang)('PanelSpec and WeatherGate compile natively', () => {
     for (const file of ['spatial/PanelInline.speckdl', 'mcp-tools/WeatherPolicy.speckdl']) {

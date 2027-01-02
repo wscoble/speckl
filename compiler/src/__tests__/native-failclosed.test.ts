@@ -41,7 +41,7 @@ describe('native fail-closed', () => {
   });
 
   it('rejects a missing init assignment', () => {
-    expect(() => compileNative(join(examplesDir, 'PreconditionTest.speckdl'))).toThrow(/has no init assignment/);
+    expect(() => compileNative(join(fixturesDir, 'MissingInit.speckdl'))).toThrow(/has no init assignment/);
   });
 
   it('CLI errors exit nonzero with a message', () => {
@@ -205,7 +205,7 @@ describe('native fail-closed', () => {
 
   it.skipIf(!clang)('buildNative fails when conformance cannot match a broken binary path', () => {
     const dir = mkdtempSync(join(tmpdir(), 'speckl-nat-buildfail-'));
-    expect(() => buildNative(join(examplesDir, 'ToggleSwitch.speckdl'), { outDir: dir })).toThrow(/has no init assignment/);
+    expect(() => buildNative(join(fixturesDir, 'MissingInit.speckdl'), { outDir: dir })).toThrow(/has no init assignment/);
   });
 
   it.skipIf(!clang)('buildNative fails DST on a spec with zero invariants', () => {
@@ -298,7 +298,7 @@ describe('native fail-closed', () => {
 
   it.skipIf(!clang)('CLI build of a spec with missing init exits nonzero', () => {
     const dir = mkdtempSync(join(tmpdir(), 'speckl-nat-cli-init-'));
-    const status = runNativeCli(['build', join(examplesDir, 'ToggleSwitch.speckdl'), '-o', dir, '--no-static']);
+    const status = runNativeCli(['build', join(fixturesDir, 'MissingInit.speckdl'), '-o', dir, '--no-static']);
     expect(status).toBe(1);
   });
 
