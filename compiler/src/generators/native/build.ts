@@ -88,7 +88,7 @@ function buildOne(model: NativeModel, dir: string, options: NativeBuildOptions):
     must('musl-gcc', ['-static', '-O2', '-o', staticBin, 'speckl_runtime.c', core, tables, '-I', dir], dir);
   }
 
-  must('clang', ['-O2', '-o', path.join(dir, `${model.name}_app`), 'speckl_app.c', core, tables, '-I', dir], dir);
+  must('clang', ['-O2', '-o', path.join(dir, `${model.name}_app`), 'speckl_app.c', 'speckl_http.c', 'speckl_http_bind.c', 'vendor/picohttpparser.c', core, tables, '-I', dir, '-I', path.join(dir, 'vendor')], dir);
   must('clang', ['-O2', '-DSPECKL_RELEASE', '-o', path.join(dir, `${model.name}_dst`), 'speckl_dst.c', core, tables, '-I', dir], dir);
 
   const result: NativeBuildResult = {
@@ -401,8 +401,8 @@ export function compareGeneratedDirs(a: string, b: string): { ok: boolean; detai
     if (!fs.existsSync(path.join(a, name)) || !fs.existsSync(path.join(b, name))) {
       return { ok: false, detail: `model directory differs: ${name}` };
     }
-    const fa = fs.readdirSync(path.join(a, name)).filter(f => !f.endsWith('.o')).sort();
-    const fb = fs.readdirSync(path.join(b, name)).filter(f => !f.endsWith('.o')).sort();
+    const fa = listFiles(path.join(a, name)).filter(f => !f.endsWith('.o')).sort();
+    const fb = listFiles(path.join(b, name)).filter(f => !f.endsWith('.o')).sort();
     if (fa.join() !== fb.join()) return { ok: false, detail: `file list differs for ${name}` };
     for (const f of fa) {
       const ha = sha256File(path.join(a, name, f));
@@ -411,6 +411,17 @@ export function compareGeneratedDirs(a: string, b: string): { ok: boolean; detai
     }
   }
   return { ok: true, detail: 'generated sources match across two compiles' };
+}
+
+function listFiles(dir: string, prefix = ''): string[] {
+  const out: string[] = [];
+  for (const name of fs.readdirSync(dir)) {
+    const rel = prefix ? `${prefix}/${name}` : name;
+    const full = path.join(dir, name);
+    if (fs.statSync(full).isDirectory()) out.push(...listFiles(full, rel));
+    else out.push(rel);
+  }
+  return out;
 }
 
 export function determinismCheck(file: string): { ok: boolean; detail: string } {

@@ -255,11 +255,11 @@ describe('native coverage', () => {
     fillRecordFields(model);
   });
 
-  it.skipIf(!nativeBuild)('CLI native build prints a successful result', () => {
+  it.skipIf(!nativeBuild)('CLI native build prints a successful result', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'speckl-nat-cli-'));
-    const status = runNativeCli(['build', join(examplesDir, 'ReviewGate.speckdl'), '-o', dir]);
+    const status = await runNativeCli(['build', join(examplesDir, 'ReviewGate.speckdl'), '-o', dir]);
     expect(status).toBe(0);
-    const det = runNativeCli(['determinism', join(examplesDir, 'ReviewGate.speckdl')]);
+    const det = await runNativeCli(['determinism', join(examplesDir, 'ReviewGate.speckdl')]);
     expect(det).toBe(0);
   }, 60_000);
 
@@ -399,9 +399,9 @@ describe('native coverage', () => {
     expect(compareGeneratedDirs(a, b).ok).toBe(false);
   });
 
-  it.skipIf(!clang)('CLI build reports invariant violations', () => {
+  it.skipIf(!clang)('CLI build reports invariant violations', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'speckl-nat-cli-broken-'));
-    const status = runNativeCli(['build', join(fixturesDir, 'BrokenInv.speckdl'), '-o', dir, '--no-static']);
+    const status = await runNativeCli(['build', join(fixturesDir, 'BrokenInv.speckdl'), '-o', dir, '--no-static']);
     expect(status).toBe(0);
   }, 60_000);
 
@@ -509,17 +509,17 @@ describe('native coverage', () => {
     expect(() => lowerNative(badPrim, astBad, readFileSync(walFile, 'utf8'))).toThrow(/unsupported/);
   });
 
-  it.skipIf(!clang)('CLI dst accepts explicit seed flags and a fails file', () => {
+  it.skipIf(!clang)('CLI dst accepts explicit seed flags and a fails file', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'speckl-nat-dst-flags-'));
     const fails = join(dir, 'fails.jsonl');
-    const status = runNativeCli([
+    const status = await runNativeCli([
       'dst', join(examplesDir, 'PodcastPublishing.speckdl'),
       '-o', dir, '--seed0', '2', '--runs', '2', '--steps', '4', '--fails', fails,
     ]);
     expect(status).toBe(0);
   }, 30_000);
 
-  it('covers agent lowering, explore defaults, and remaining parser branches', () => {
+  it('covers agent lowering, explore defaults, and remaining parser branches', async () => {
     const agent = load(join(examplesDir, 'AgentPolicy.speckdl'));
     expect(agent.model.actions.length).toBeGreaterThan(0);
     emitNative(agent.model);
@@ -577,7 +577,7 @@ describe('native coverage', () => {
     const aliased = lowerNative(wal.ir, wal.ast, readFileSync(join(fixturesDir, 'WalFix.speckdl'), 'utf8') + '\ntype Count = Nat\n');
     expect(aliased[0].vars.length).toBeGreaterThan(0);
 
-    expect(runNativeCli(['-h'])).toBe(0);
+    expect(await runNativeCli(['-h'])).toBe(0);
 
     const rich: NativeModel = {
       name: 'Rich',
@@ -762,21 +762,21 @@ describe('native coverage', () => {
     });
   });
 
-  it.skipIf(!clang)('CLI build and dst use default output directories', () => {
+  it.skipIf(!clang)('CLI build and dst use default output directories', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'speckl-nat-cli-default-'));
     const prev = process.cwd();
     process.chdir(dir);
     try {
-      expect(runNativeCli(['build', join(examplesDir, 'ReviewGate.speckdl'), '--no-static', '--no-conform', '--no-mutate'])).toBe(0);
-      expect(runNativeCli(['dst', join(examplesDir, 'PodcastPublishing.speckdl'), '--runs', '1', '--steps', '2'])).toBe(0);
+      expect(await runNativeCli(['build', join(examplesDir, 'ReviewGate.speckdl'), '--no-static', '--no-conform', '--no-mutate'])).toBe(0);
+      expect(await runNativeCli(['dst', join(examplesDir, 'PodcastPublishing.speckdl'), '--runs', '1', '--steps', '2'])).toBe(0);
     } finally {
       process.chdir(prev);
     }
   }, 60_000);
 
-  it.skipIf(!clang)('CLI build accepts --output-dir and skip flags', () => {
+  it.skipIf(!clang)('CLI build accepts --output-dir and skip flags', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'speckl-nat-cli-skip-'));
-    const status = runNativeCli([
+    const status = await runNativeCli([
       'build', join(examplesDir, 'ReviewGate.speckdl'),
       '--output-dir', dir, '--no-static', '--no-conform', '--no-mutate',
     ]);

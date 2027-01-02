@@ -9,6 +9,9 @@ speckl ../examples/ReviewGate.speckdl -t native -o out
 speckl native build ../examples/ReviewGate.speckdl -o out-native
 speckl native dst ../examples/PodcastPublishing.speckdl --seed0 1 --runs 200 --steps 40
 speckl native determinism ../examples/ReviewGate.speckdl
+speckl openapi ../examples/ToggleSwitch.speckdl
+speckl native http-conform ../examples/ToggleSwitch.speckdl
+speckl native http-sim ../examples/AccountLedger.speckdl --seed 1 --runs 40 --steps 20
 ```
 
 Native is opt-in. `-t all` does not emit it.
@@ -34,13 +37,40 @@ DST refuses a spec with zero invariants and exits nonzero. DST also refuses more
 
 Init comes from the IR. A missing `init` assignment fails with `state variable "…" has no init assignment`. The native target does not invent defaults. Init-block `let` bindings that are not state variables are substituted into later init assignments.
 
+## HTTP binding (Phase 1)
+
+Behavior specs stay transport-agnostic. REST routes live in a sibling file named `<Speck>.http.bind`. SpeckDL `interface` remains a type construct (enum or record), so the binding is not an `interface http` block. Later phases can add sibling `.proto.bind`, `.tcp.bind`, and `.grpc.bind` files with the same loader shape.
+
+```
+bind http ToggleSwitch {
+  speck ToggleSwitch
+  refuse 409
+  state GET /state
+  query isOn GET /isOn
+  action TurnOn POST /toggle/on
+  action TurnOff POST /toggle/off
+}
+```
+
+`refuse` is the HTTP status for a failed precondition. The default is 409. 422 is accepted.
+
+`speckl openapi <spec>` writes an OpenAPI 3.1 document from that binding. Tests validate the document with `@apidevtools/swagger-parser`.
+
+The native runtime is split in two. The C layer owns sockets, an epoll loop, timeouts, connection backpressure, HTTP/1.1 parsing with vendored picohttpparser (MIT), and JSON encode/decode. The generated core stays a pure step: route dispatch is a switch over action IDs, precondition guards return status codes, and invariants are checked after each accepted step. The bridge is `speckl_bridge_step(state, action, args, nargs, ret, invariant)`. One writer owns each state instance. Connection reads can overlap in the event loop; steps run one at a time.
+
+`--listen` serves the binding. `HTTP_TIMEOUT_MS` (default 5000) closes idle connections. A full connection table returns 503. `--sim --seed N` runs the same binary against a deterministic simulated network that can drop, duplicate, delay, reorder, and retry requests. An invariant violation prints the seed and trace and exits nonzero. Specs whose HTTP state space closes are checked exhaustively by `speckl native http-conform`, which starts the real clang binary and the static musl binary on a socket and replays explorer paths. Specs that do not close run the directed walk plus sim DST. A missing binding, a missing clang, a missing musl-gcc, or a response mismatch exits nonzero.
+
+TLS is out of scope. Terminate TLS at a proxy.
+
 ## Runtime
 
-The generated app reads `PORT` and `--port` (flags override env), exits 78 on config errors, writes JSON logs, and stops on SIGTERM. The container recipe builds a static musl binary and copies it into `scratch`.
+The generated app reads `PORT`, `--port`, and `HTTP_TIMEOUT_MS` (flags override env), exits 78 on config errors, writes JSON logs, and stops on SIGTERM. The container recipe builds a static musl HTTP binary and copies it into `scratch`.
 
 ## Examples
 
 ToggleSwitch, SQLiteWAL, SQLitePager, AccountLedger, TwoPhaseCommit, ReviewGate, HeaderAuthGate, AgentPolicy, DeployGate, ClaudeCodePolicy, PodcastPublishing, PanelSpec, and WeatherGate compile natively. The native build checks conformance and mutation for those specs.
+
+ToggleSwitch, AccountLedger, and TwoPhaseCommit have HTTP bindings. CI runs sim DST with network faults and socket conformance replay for those three specs.
 
 ## Gaps
 

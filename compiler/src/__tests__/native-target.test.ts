@@ -90,16 +90,16 @@ describe('native target', () => {
     expect(readFileSync(join(dir, 'ReviewGate', 'Dockerfile'), 'utf8')).toContain('FROM scratch');
   });
 
-  it('CLI help exits 0', () => {
-    expect(runNativeCli(['--help'])).toBe(0);
+  it('CLI help exits 0', async () => {
+    expect(await runNativeCli(['--help'])).toBe(0);
   });
 
-  it.skipIf(!clang)('native dst writes the binary under a relative output directory', () => {
+  it.skipIf(!clang)('native dst writes the binary under a relative output directory', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'speckl-nat-dst-'));
     const prev = process.cwd();
     process.chdir(dir);
     try {
-      const status = runNativeCli(['dst', join(examplesDir, 'PodcastPublishing.speckdl'), '-o', 'out-native', '--runs', '4', '--steps', '8']);
+      const status = await runNativeCli(['dst', join(examplesDir, 'PodcastPublishing.speckdl'), '-o', 'out-native', '--runs', '4', '--steps', '8']);
       expect(status).toBe(0);
       expect(existsSync(join(dir, 'out-native', 'PodcastPublishing', 'PodcastPublishing_dst'))).toBe(true);
     } finally {
@@ -151,7 +151,7 @@ describe('native target', () => {
     });
     const appDir = join(dir, 'ReviewGate');
     const bin = join(appDir, 'app');
-    const cc = spawnSync('clang', ['-O2', '-o', bin, 'speckl_app.c', 'ReviewGate_core.c', 'ReviewGate_tables.c', '-I', appDir], { cwd: appDir, encoding: 'utf8' });
+    const cc = spawnSync('clang', ['-O2', '-o', bin, 'speckl_app.c', 'speckl_http.c', 'speckl_http_bind.c', 'vendor/picohttpparser.c', 'ReviewGate_core.c', 'ReviewGate_tables.c', '-I', appDir, '-I', join(appDir, 'vendor')], { cwd: appDir, encoding: 'utf8' });
     expect(cc.status, cc.stderr).toBe(0);
     const bad = spawnSync(bin, ['--port', '0'], { encoding: 'utf8' });
     expect(bad.status).toBe(78);

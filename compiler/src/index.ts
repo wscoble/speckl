@@ -46,12 +46,16 @@ async function main() {
   }
   if (process.argv[2] === 'native') {
     const { runNativeCli } = await import('./generators/native/cli.js');
-    process.exit(runNativeCli(process.argv.slice(3)));
+    process.exit(await runNativeCli(process.argv.slice(3)));
+  }
+  if (process.argv[2] === 'openapi') {
+    const { runOpenApiCli } = await import('./generators/native/cli.js');
+    process.exit(runOpenApiCli(process.argv.slice(3)));
   }
   const argv = await yargs(hideBin(process.argv))
     .scriptName('speckl')
     .version(packageVersion())
-    .usage('Usage:\n  $0 <file> [options]\n  $0 verify [paths..] [--depth <n>]\n  $0 native --help\n  $0 spatial --help\n  $0 doctor [files..]\n  $0 trace report (--log <file> | --state <file>) [--key <file>]')
+    .usage('Usage:\n  $0 <file> [options]\n  $0 verify [paths..] [--depth <n>]\n  $0 native --help\n  $0 openapi <file>\n  $0 spatial --help\n  $0 doctor [files..]\n  $0 trace report (--log <file> | --state <file>) [--key <file>]')
     .command('$0 <file>', 'Compile a SpeckDL specification', (yargsCmd) => {
       return yargsCmd
         .positional('file', {
