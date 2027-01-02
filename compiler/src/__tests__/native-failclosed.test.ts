@@ -17,6 +17,8 @@ const compilerDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const examplesDir = join(compilerDir, '..', 'examples');
 const fixturesDir = join(compilerDir, 'src', '__tests__', 'fixtures', 'native');
 const clang = spawnSync('clang', ['--version'], { encoding: 'utf8' }).status === 0;
+const musl = spawnSync('musl-gcc', ['--version'], { encoding: 'utf8' }).status === 0;
+const nativeBuild = clang && musl;
 
 beforeAll(() => {
   vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -203,12 +205,12 @@ describe('native fail-closed', () => {
     expect(mutationCaught(model, appDir)).toBe(false);
   });
 
-  it.skipIf(!clang)('buildNative fails when conformance cannot match a broken binary path', () => {
+  it.skipIf(!nativeBuild)('buildNative fails when conformance cannot match a broken binary path', () => {
     const dir = mkdtempSync(join(tmpdir(), 'speckl-nat-buildfail-'));
     expect(() => buildNative(join(fixturesDir, 'MissingInit.speckdl'), { outDir: dir })).toThrow(/has no init assignment/);
   });
 
-  it.skipIf(!clang)('buildNative fails DST on a spec with zero invariants', () => {
+  it('buildNative fails DST on a spec with zero invariants', () => {
     const dir = mkdtempSync(join(tmpdir(), 'speckl-nat-build-noinv-'));
     expect(() => buildNative(join(fixturesDir, 'NoInv.speckdl'), { outDir: dir })).toThrow(/zero invariants/);
   }, 60_000);

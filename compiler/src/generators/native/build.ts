@@ -57,6 +57,14 @@ export function buildNative(file: string, options: NativeBuildOptions): NativeBu
 }
 
 function buildOne(model: NativeModel, dir: string, options: NativeBuildOptions): NativeBuildResult {
+  const interp = new NativeInterp(model);
+  const init = interp.init();
+  const inv = interp.checkInvariants(init);
+  const explored = options.conform === false ? undefined : explore(model, { maxStates: 2500, maxMs: 3000 });
+  if (explored && !explored.exhausted && model.invariants.length === 0) {
+    nativeFail(model.name, 'DST requires at least one invariant; this spec has zero invariants');
+  }
+
   const core = `${model.name}_core.c`;
   const tables = `${model.name}_tables.c`;
   must('clang', ['-O2', '-S', '-emit-llvm', core, '-o', `${model.name}_core.ll`], dir);
@@ -83,9 +91,6 @@ function buildOne(model: NativeModel, dir: string, options: NativeBuildOptions):
   must('clang', ['-O2', '-o', path.join(dir, `${model.name}_app`), 'speckl_app.c', core, tables, '-I', dir], dir);
   must('clang', ['-O2', '-DSPECKL_RELEASE', '-o', path.join(dir, `${model.name}_dst`), 'speckl_dst.c', core, tables, '-I', dir], dir);
 
-  const interp = new NativeInterp(model);
-  const init = interp.init();
-  const inv = interp.checkInvariants(init);
   const result: NativeBuildResult = {
     model,
     dir,
@@ -95,7 +100,7 @@ function buildOne(model: NativeModel, dir: string, options: NativeBuildOptions):
     invariantViolations: inv.broken,
   };
 
-  if (options.conform !== false) {
+  if (options.conform !== false && explored) {
     result.conformance = conformBinary(model, checked);
     const rel = conformBinary(model, release);
     if (!rel.ok) {
@@ -112,7 +117,6 @@ function buildOne(model: NativeModel, dir: string, options: NativeBuildOptions):
     if (!result.conformance.ok) {
       nativeFail(model.name, `conformance failed:\n${result.conformance.mismatches.slice(0, 12).join('\n')}`);
     }
-    const explored = explore(model, { maxStates: 2500, maxMs: 3000 });
     if (explored.exhausted) {
       const ex = conformExhaustive(model, checked, explored);
       result.exploration = { exhausted: true, states: explored.states, method: 'exhaustive' };
@@ -123,9 +127,6 @@ function buildOne(model: NativeModel, dir: string, options: NativeBuildOptions):
       }
     } else {
       result.exploration = { exhausted: false, states: explored.states, method: 'dst' };
-      if (model.invariants.length === 0) {
-        nativeFail(model.name, 'DST requires at least one invariant; this spec has zero invariants');
-      }
       const dst = runDst(model, dir);
       if (dst.violations > 0) {
         for (const name of explored.violations.map(v => v.invariant)) {

@@ -17,6 +17,8 @@ const compilerDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const examplesDir = join(compilerDir, '..', 'examples');
 const fixturesDir = join(compilerDir, 'src', '__tests__', 'fixtures', 'native');
 const clang = spawnSync('clang', ['--version'], { encoding: 'utf8' }).status === 0;
+const musl = spawnSync('musl-gcc', ['--version'], { encoding: 'utf8' }).status === 0;
+const nativeBuild = clang && musl;
 
 const GENERATING = [
   'ReviewGate',
@@ -105,7 +107,7 @@ describe('native target', () => {
     }
   }, 30_000);
 
-  it.skipIf(!clang)('builds ReviewGate, conforms, and catches a mutation', () => {
+  it.skipIf(!nativeBuild)('builds ReviewGate, conforms, and catches a mutation', () => {
     const dir = mkdtempSync(join(tmpdir(), 'speckl-nat-build-'));
     const [result] = buildNative(join(examplesDir, 'ReviewGate.speckdl'), { outDir: dir });
     expect(result.conformance?.ok).toBe(true);
@@ -113,7 +115,7 @@ describe('native target', () => {
     expect(result.exploration?.method).toBe('exhaustive');
   }, 60_000);
 
-  it.skipIf(!clang)('builds collection fixtures', () => {
+  it.skipIf(!nativeBuild)('builds collection fixtures', () => {
     for (const name of ['WalFix', 'LedgerFix', 'TwoPcFix']) {
       const dir = mkdtempSync(join(tmpdir(), `speckl-nat-${name}-`));
       const [result] = buildNative(join(fixturesDir, `${name}.speckdl`), { outDir: dir });
@@ -122,14 +124,14 @@ describe('native target', () => {
     }
   }, 120_000);
 
-  it.skipIf(!clang).each(GENERATING)('example %s passes native build', (name) => {
+  it.skipIf(!nativeBuild).each(GENERATING)('example %s passes native build', (name) => {
     const dir = mkdtempSync(join(tmpdir(), `speckl-nat-ex-${name}-`));
     const [result] = buildNative(join(examplesDir, `${name}.speckdl`), { outDir: dir });
     expect(result.conformance?.ok).toBe(true);
     expect(result.mutationCaught).toBe(true);
   }, 120_000);
 
-  it.skipIf(!clang)('PanelSpec and WeatherGate compile natively', () => {
+  it.skipIf(!nativeBuild)('PanelSpec and WeatherGate compile natively', () => {
     for (const file of ['spatial/PanelInline.speckdl', 'mcp-tools/WeatherPolicy.speckdl']) {
       const dir = mkdtempSync(join(tmpdir(), 'speckl-nat-sp-'));
       const [result] = buildNative(join(examplesDir, file), { outDir: dir });

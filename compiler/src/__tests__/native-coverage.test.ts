@@ -20,6 +20,8 @@ const compilerDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const examplesDir = join(compilerDir, '..', 'examples');
 const fixturesDir = join(compilerDir, 'src', '__tests__', 'fixtures', 'native');
 const clang = spawnSync('clang', ['--version'], { encoding: 'utf8' }).status === 0;
+const musl = spawnSync('musl-gcc', ['--version'], { encoding: 'utf8' }).status === 0;
+const nativeBuild = clang && musl;
 
 beforeAll(() => {
   vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -253,7 +255,7 @@ describe('native coverage', () => {
     fillRecordFields(model);
   });
 
-  it.skipIf(!clang)('CLI native build prints a successful result', () => {
+  it.skipIf(!nativeBuild)('CLI native build prints a successful result', () => {
     const dir = mkdtempSync(join(tmpdir(), 'speckl-nat-cli-'));
     const status = runNativeCli(['build', join(examplesDir, 'ReviewGate.speckdl'), '-o', dir]);
     expect(status).toBe(0);
