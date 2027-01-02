@@ -1,0 +1,29 @@
+speck WalFix {
+    state {
+        walFrames: Map(Nat, Nat)
+        nFrames: Nat
+        readerEndMark: Map(Nat, Nat)
+        nReaders: Nat
+    }
+    init {
+        walFrames := {0: 0}
+        nFrames := 0
+        readerEndMark := {0: 0, 1: 0, 2: 0, 3: 0, 4: 0}
+        nReaders := 0
+    }
+    constraint ReadConsistency: forall r in [0..4]:
+        (readerEndMark[r] == 0) or (readerEndMark[r] <= nFrames)
+    action BeginRead(readerId: Nat) {
+        require readerId >= 0 and readerId < 5
+        require nReaders < 5
+        require readerEndMark[readerId] == 0
+        readerEndMark[readerId] := nFrames
+        nReaders := nReaders + 1
+    }
+    action AppendFrame(pageId: Nat) {
+        require nFrames < 8
+        nFrames := nFrames + 1
+        walFrames[nFrames] := pageId
+    }
+    next: BeginRead | AppendFrame
+}

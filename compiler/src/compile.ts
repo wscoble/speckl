@@ -21,6 +21,7 @@ import { generateCamel } from './generators/camel.js';
 import { generateN8n, N8nTranslateError } from './generators/n8n.js';
 import { OpenAPITarget } from './generators/openapi.js';
 import { generateAgent } from './generators/agent/index.js';
+import { generateNative } from './generators/native/index.js';
 import { maskInlineSpatial } from './spatial/inline.js';
 import { injectSignalActions } from './generators/agent/inject-signals.js';
 import fs from 'fs';
@@ -29,7 +30,7 @@ import path from 'path';
 export interface CompileOptions {
   outputDir: string;
   bomFormat: 'cdx' | 'spdx' | 'both';
-  target: 'typescript' | 'z3' | 'rust' | 'go' | 'protobuf' | 'k8s' | 'openapi' | 'camel' | 'n8n' | 'elm' | 'agent' | 'all' | 'all-ir';
+  target: 'typescript' | 'z3' | 'rust' | 'go' | 'protobuf' | 'k8s' | 'openapi' | 'camel' | 'n8n' | 'elm' | 'agent' | 'native' | 'all' | 'all-ir';
   verifyDepth: number;
   /** When true, verifyDepth replaces each verify block's own depth. */
   overrideVerifyDepth?: boolean;
@@ -173,7 +174,7 @@ export function compileSpec(file: string, options: CompileOptions): void {
   }
 
   // Provenance (core output)
-  const sharedArtifacts = options.target !== 'z3' && options.target !== 'rust' && options.target !== 'n8n';
+  const sharedArtifacts = options.target !== 'z3' && options.target !== 'rust' && options.target !== 'n8n' && options.target !== 'native';
 
   if (sharedArtifacts) {
     console.log('\nGenerating provenance graph (PROV-O JSON-LD) from IR...');
@@ -237,6 +238,12 @@ export function compileSpec(file: string, options: CompileOptions): void {
       checked('spdx', ast);
       generateSPDX(ast, options.outputDir);
     }
+  }
+
+  if (options.target === 'native') {
+    console.log('\nGenerating native C/LLVM sources...');
+    checked('native', ast);
+    generateNative(irAst, options.outputDir, ast);
   }
 
   // Agent target (AGENTS.md + tools + hook + signal verifiers)

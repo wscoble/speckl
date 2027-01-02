@@ -44,10 +44,14 @@ async function main() {
     runSpatial(process.argv.slice(3));
     return;
   }
+  if (process.argv[2] === 'native') {
+    const { runNativeCli } = await import('./generators/native/cli.js');
+    process.exit(runNativeCli(process.argv.slice(3)));
+  }
   const argv = await yargs(hideBin(process.argv))
     .scriptName('speckl')
     .version(packageVersion())
-    .usage('Usage:\n  $0 <file> [options]\n  $0 verify [paths..] [--depth <n>]\n  $0 spatial --help\n  $0 doctor [files..]\n  $0 trace report (--log <file> | --state <file>) [--key <file>]')
+    .usage('Usage:\n  $0 <file> [options]\n  $0 verify [paths..] [--depth <n>]\n  $0 native --help\n  $0 spatial --help\n  $0 doctor [files..]\n  $0 trace report (--log <file> | --state <file>) [--key <file>]')
     .command('$0 <file>', 'Compile a SpeckDL specification', (yargsCmd) => {
       return yargsCmd
         .positional('file', {
@@ -65,7 +69,7 @@ async function main() {
           alias: 't',
           describe: 'Compilation target',
           type: 'string',
-          choices: ['typescript', 'z3', 'rust', 'go', 'protobuf', 'k8s', 'openapi', 'camel', 'n8n', 'elm', 'agent', 'all', 'all-ir'],
+          choices: ['typescript', 'z3', 'rust', 'go', 'protobuf', 'k8s', 'openapi', 'camel', 'n8n', 'elm', 'agent', 'native', 'all', 'all-ir'],
           default: 'typescript' as const,
         })
         .option('verify-depth', {

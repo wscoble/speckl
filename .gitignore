@@ -6,6 +6,7 @@ bench-rust.sh
 compiler/dist/
 compiler/lagrangia/target/
 compiler/out-tef/
+compiler/out-native/
 compiler/test-output/
 compiler/test-output-rust/
 # Debug / scratch scripts
@@ -38,4 +39,6 @@ Thumbs.db
 # Tmp
 typescript
 compiler/coverage/
+compiler/coverage-native/
+compiler/coverage-full/
 plugins/*/coverage/

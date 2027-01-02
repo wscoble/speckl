@@ -1,0 +1,18 @@
+speck AssocOverflow {
+    state {
+        ids: Set(String)
+        n: Nat
+    }
+    init {
+        ids := emptySet
+        n := 0
+    }
+    invariant Counted {
+        n >= 0
+    }
+    action Add {
+        ids := ids union {n}
+        n := n + 1
+    }
+    next: Add
+}

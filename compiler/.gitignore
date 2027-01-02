@@ -4,6 +4,7 @@ node_modules/
 # Build output
 dist/
 out-tef/
+out-native/
 test-output/
 .last-build
 

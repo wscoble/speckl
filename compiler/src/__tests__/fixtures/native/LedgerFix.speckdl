@@ -1,0 +1,47 @@
+speck LedgerFix {
+    state {
+        balances: Map(Nat, Int)
+        accounts: Set(Nat)
+        pendingTransfers: Map(Nat, PendingTransfer)
+        inFlight: Set(Nat)
+    }
+    init {
+        balances := emptyMap
+        accounts := emptySet
+        pendingTransfers := emptyMap
+        inFlight := emptySet
+    }
+    invariant NoNegativeBalancesWithoutOverdraft {
+        forall id in accounts:
+            balances[id] >= 0
+    }
+    invariant PendingConsistent {
+        forall tid in inFlight:
+            tid in pendingTransfers.keys
+    }
+    action OpenAccount(acctId: Nat) {
+        require acctId notIn accounts
+        accounts := accounts union {acctId}
+        balances[acctId] := 0
+    }
+    action CreateTransfer(tid: Nat, from: Nat, to: Nat, amount: Nat) {
+        require tid notIn inFlight
+        require from in accounts
+        require to in accounts
+        require from != to
+        require balances[from] >= amount
+        let pt := { from: from, to: to, amount: amount }
+        pendingTransfers[tid] := pt
+        inFlight := inFlight union {tid}
+        balances[from] := balances[from] - amount
+    }
+    action CommitTransfer(tid: Nat) {
+        require tid in inFlight
+        require tid in pendingTransfers.keys
+        let pt := pendingTransfers[tid]
+        balances[pt.to] := balances[pt.to] + pt.amount
+        pendingTransfers := pendingTransfers \ {tid}
+        inFlight := inFlight \ {tid}
+    }
+    next: OpenAccount | CreateTransfer | CommitTransfer
+}
