@@ -72,7 +72,7 @@ speck SQLitePager {
     invariant RollbackSafety {
         // After rollback completes, no dirty pages remain.
         // The database matches the pre-transaction state.
-        dirtyPageCount == 0
+        pagerState == "Idle" implies dirtyPageCount == 0
     }
 
     invariant JournalConsistency {
@@ -82,7 +82,7 @@ speck SQLitePager {
 
     invariant PageCacheCoherence {
         // Every dirty page belongs to the current active transaction.
-        activeTransaction == true and dirtyPageCount > 0 -> pagerState != Idle
+        activeTransaction == true and dirtyPageCount > 0 -> pagerState != "Idle"
     }
 
     invariant LockProgression {

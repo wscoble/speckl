@@ -75,6 +75,8 @@ speck SQLiteWAL {
         require readerId >= 0 and readerId < 5  // valid slot
         require nReaders < 5                      // room for reader
         require readerEndMark[readerId] == 0      // not already active
+        require nFrames > 0                       // end mark 0 is the inactive sentinel
+        require not walResetNeeded                // reset pending means no new readers
         require not errorState
 
         readerEndMark[readerId] := nFrames
@@ -122,6 +124,7 @@ speck SQLiteWAL {
     action CommitWrite() {
         require writerActive
         require not writerFrameCommit
+        require nFrames > 0  // a commit records at least one appended frame
         require not errorState
 
         writerFrameCommit := true
@@ -130,6 +133,7 @@ speck SQLiteWAL {
 
     action BeginCheckpoint(mode: Nat) {
         require not checkpointActive
+        require not writerActive
         require not errorState
         require mode >= 0 and mode <= 3  // valid mode
 
@@ -149,11 +153,13 @@ speck SQLiteWAL {
 
         // Move frame to database
         dbContents[walFrames[frameId]] := nFrames
+        checkpointSeq := frameId
         checkpointAttempted := checkpointAttempted + 1
     }
 
     action FinishCheckpoint() {
         require checkpointActive
+        require nReaders == 0  // do not advance past an active reader's snapshot
         require not errorState
 
         checkpointSeq := nFrames  // all frames checkpointed
@@ -173,11 +179,14 @@ speck SQLiteWAL {
         walFrameSeq := {0: 0}
         checkpointSeq := 0
         checkpointAttempted := 0
+        writerFrameCommit := false
         walResetNeeded := false
     }
 
     action InjectError(err: Nat) {
         require not errorState
+        require not writerActive
+        require not checkpointActive
         errorState := true
         errorCode := err
     }

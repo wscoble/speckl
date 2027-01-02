@@ -1,46 +1,26 @@
 {
-  "$comment": "Verify blocks Speckl cannot prove yet. Each is reported as UNCHECKED (never as passed). Delete an entry once its proof lands; stale entries fail verification. Without this file every entry below fails the run.",
+  "$comment": "Verify blocks Speckl cannot prove yet. Each is reported as UNCHECKED (never as passed). Delete an entry once its proof lands; stale entries fail verification. A new UNCHECKED obligation that is not listed here fails the run. Named `speckl verify <spec>` loads no baseline.",
   "KafkaKRaft.speckdl": {
-    "TermMonotonicity": "post-state invariant, consistency check only",
-    "CommitSafety": "model incomplete — 67 form(s) skipped",
-    "LeaderCompleteness": "model incomplete — 67 form(s) skipped"
+    "TermMonotonicity": "enum variant Follower is not encoded, so the BMC model is incomplete",
+    "CommitSafety": "enum variant Follower is not encoded, so the BMC model is incomplete",
+    "LeaderCompleteness": "enum variant Follower is not encoded, so the BMC model is incomplete"
   },
   "OAuth2AuthorizationCode.speckdl": {
-    "NoTokenLeakage": "model incomplete — 725 form(s) skipped",
-    "StateCSRFProtection": "model incomplete — 725 form(s) skipped",
-    "AuthorizationCodeSingleUse": "model incomplete — 725 form(s) skipped",
-    "TokenValidityBounded": "model incomplete — 725 form(s) skipped",
-    "PKCECodeInterceptionPrevention": "model incomplete — 725 form(s) skipped",
-    "RedirectUriConsistency": "model incomplete — 725 form(s) skipped",
-    "ClientAuthenticationRequired": "model incomplete — 725 form(s) skipped"
+    "NoTokenLeakage": "member access .keys is not encoded",
+    "StateCSRFProtection": "member access .keys is not encoded",
+    "AuthorizationCodeSingleUse": "member access .keys is not encoded",
+    "TokenValidityBounded": "member access .keys is not encoded",
+    "PKCECodeInterceptionPrevention": "member access .keys is not encoded",
+    "RedirectUriConsistency": "member access .keys is not encoded",
+    "ClientAuthenticationRequired": "member access .keys is not encoded"
   },
   "RetryHandler.speckdl": {
     "unnamed#1": "no actions to unroll (BMC not run)",
     "unnamed#2": "no actions to unroll (BMC not run)"
   },
-  "SQLitePager.speckdl": {
-    "CommitAtomicity": "model incomplete — 49 form(s) skipped",
-    "RollbackSafety": "model incomplete — 49 form(s) skipped",
-    "JournalConsistency": "model incomplete — 49 form(s) skipped",
-    "PageCacheCoherence": "model incomplete — 49 form(s) skipped",
-    "LockProgression": "model incomplete — 49 form(s) skipped",
-    "ErrorRecovery": "model incomplete — 49 form(s) skipped"
-  },
-  "SQLiteWAL.speckdl": {
-    "ReadConsistency": "model incomplete — 131 form(s) skipped",
-    "WriteSerialization": "model incomplete — 131 form(s) skipped",
-    "CheckpointSafety": "model incomplete — 131 form(s) skipped",
-    "FrameOrdering": "model incomplete — 131 form(s) skipped",
-    "WalResetCondition": "model incomplete — 131 form(s) skipped",
-    "CommitIntegrity": "model incomplete — 131 form(s) skipped",
-    "LockDeadlockFree": "model incomplete — 131 form(s) skipped",
-    "CommitDurability": "model incomplete — 131 form(s) skipped",
-    "BackfillBound": "model incomplete — 131 form(s) skipped",
-    "ErrorBlocked": "model incomplete — 131 form(s) skipped"
-  },
   "TigerBeetleLedger.speckdl": {
-    "AccountBalanceInvariant": "model incomplete — 76 form(s) skipped",
-    "NoOverdraft": "model incomplete — 76 form(s) skipped",
-    "TransferStateConsistency": "model incomplete — 76 form(s) skipped"
+    "AccountBalanceInvariant": "unsupported call mapKeys",
+    "NoOverdraft": "unsupported call mapKeys",
+    "TransferStateConsistency": "unsupported call mapKeys"
   }
 }

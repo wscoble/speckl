@@ -38,7 +38,7 @@ const SMT_BUILTINS = new Set([
   'select', 'store', 'default',
   // SMT-LIB2 theory of sequences (Seq): the IR-driven list model emits
   // list literals as (seq.++ (seq.unit e) ...) and lengths as (seq.len v).
-  'as', 'seq', 'unit', 'empty', 'len', 'nth', 'at', 'prefix', 'extract',
+  'as', 'const', 'seq', 'unit', 'empty', 'len', 'nth', 'at', 'prefix', 'extract',
   'update', 'indexof', 'last_indexof', 'reverse', 'substr', 'replace', 'split',
   'forall', 'exists', 'let', 'ite',
   'true', 'false', 'Int', 'Bool', 'Real', 'String', 'Array', 'Seq', 'Set',
@@ -338,7 +338,8 @@ export function sanitizeSMT(text: string): SanitizeResult {
       const emptyOp = /\(\s*(?:[+\-*/]|div|mod)\s*\)/.test(noStrings);
       // Double-wrapped operator applications — `((= a b))` — produced by the
       // escaped-infix fallback regexes running over already-converted forms.
-      const doubleWrappedOp = /\(\s*\(\s*(?:<=|>=|==|and|or|distinct|div|mod|[=+\-*/])/.test(noStrings);
+      // `mod`/`div`/`and`/`or` must be whole tokens: `checkpointMode` is not `mod`.
+      const doubleWrappedOp = /\(\s*\(\s*(?:<=|>=|==|\b(?:and|or|distinct|div|mod)\b|[=+\-*/])/.test(noStrings);
       // Braces are never valid SMT-LIB2 (leaked map/set literals from the source).
       const braceLeak = /[{}]/.test(noStrings);
       const malformed = infixLeak || forallSugar || emptyOp || doubleWrappedOp || braceLeak;
@@ -373,10 +374,42 @@ export function sanitizeSMT(text: string): SanitizeResult {
   // `unsat` could be spurious. Downgrade the expectation to a consistency
   // check and say so — the solver result is then advisory, not a proof.
   if (dropped.length > 0) {
-    for (const it of items) {
+    // A skipped form degrades only the obligation whose check depends on it.
+    // Dropping PageCacheCoherence must not turn a real RollbackSafety
+    // counterexample into UNCHECKED.
+    const droppedNames = new Set(dropped.map(d => d.name).filter(n => n && n !== '(assert)'));
+    let blockDropped = 0;
+    const blockMentionsDrop = (from: number, to: number): boolean => {
+      for (let k = from; k <= to; k++) {
+        const text = items[k].text;
+        for (const name of droppedNames) {
+          if (text.includes(name)) return true;
+        }
+        if (!items[k].keep && items[k].isForm) return true;
+      }
+      return false;
+    };
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
       if (it.isForm || !it.keep) continue;
-      if (/^;\s*speckl-expect:\s*unsat\s*$/.test(it.text)) {
+      if (!/^;\s*speckl-expect:\s*unsat\s*$/.test(it.text)) continue;
+      let start = i;
+      while (start > 0 && !(items[start].isForm && /^\(\s*push\b/.test(items[start].text))) start--;
+      let end = i;
+      while (end < items.length - 1 && !(items[end].isForm && /^\(\s*pop\b/.test(items[end].text))) end++;
+      if (blockMentionsDrop(start, end)) {
+        blockDropped++;
         it.text = `; speckl-expect: sat (degraded: model incomplete — ${dropped.length} form(s) skipped)`;
+      }
+    }
+    // Checks outside a push/pop (plain invariant consistency) still degrade
+    // when anything was dropped, so a missing assertion cannot read as a proof.
+    if (blockDropped === 0) {
+      for (const it of items) {
+        if (it.isForm || !it.keep) continue;
+        if (/^;\s*speckl-expect:\s*unsat\s*$/.test(it.text) && !items.some(x => x.isForm && /^\(\s*push\b/.test(x.text))) {
+          it.text = `; speckl-expect: sat (degraded: model incomplete — ${dropped.length} form(s) skipped)`;
+        }
       }
     }
   }

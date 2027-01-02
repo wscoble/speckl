@@ -138,7 +138,8 @@ export function exportReachableGraph(
   const states = spec.members.filter((member): member is StateNode => member.type === 'state');
   const inits = spec.members.filter((member): member is InitNode => member.type === 'init');
   const actions = spec.members.filter((member): member is ActionNode => member.type === 'action');
-  if (states.length !== 1 || inits.length !== 1) fail('exactly one state and init block required');
+  if (states.length !== 1) fail('exactly one state block required');
+  if (inits.length !== 1) fail('missing init block');
 
   // Phase 2: validate the supported scalar state domain and compute its initial value.
   const max = options.maxStates ?? 256;
@@ -146,11 +147,15 @@ export function exportReachableGraph(
 
   const types = new Map<string, string>();
   for (const variable of states[0].variables) {
+    const rawType = variable.typeExpr.type === 'primitive' || variable.typeExpr.type === 'ident'
+      ? (variable.typeExpr.name ?? variable.typeExpr.type)
+      : variable.typeExpr.type;
+    const typeName = rawType === 'map' ? 'Map' : rawType === 'list' ? 'List' : rawType === 'set' ? 'Set' : rawType;
     if (
       variable.typeExpr.type !== 'primitive' ||
       !['Bool', 'Nat', 'Int'].includes(variable.typeExpr.name ?? '')
     ) {
-      fail(`unsupported state type ${variable.name}`);
+      fail(`unsupported ${typeName} state ${variable.name}`);
     }
     if (types.has(variable.name)) fail(`duplicate state ${variable.name}`);
     types.set(variable.name, variable.typeExpr.name!);
@@ -181,8 +186,9 @@ export function exportReachableGraph(
 
   const allowed = new Set(declared && !declared.anyAction ? declared.actions : handlers);
   for (const action of actions) {
-    if (action.params.length) fail(`parameterized action ${action.name}`);
+    if (action.params.length) fail(`parameterized action ${action.name} is unsupported`);
     for (const statement of action.statements) {
+      if (statement.type === 'return') fail(`return in action ${action.name} is unsupported`);
       if (!['require', 'precondition', 'assign', 'emit'].includes(statement.type)) {
         fail(`unsupported ${statement.type} statement in ${action.name}`);
       }

@@ -13,6 +13,9 @@ speck TigerBeetleLedger {
         // Pending two-phase transfers awaiting commit/void
         pending: Set(Nat)
 
+        // Replica ids in the cluster. Init builds replicaState from this set.
+        replicas: Set(Nat)
+
         // Replica state for consensus
         replicaState: Map(Nat, Replica)
 
@@ -30,6 +33,7 @@ speck TigerBeetleLedger {
         accounts == emptyMap
         transfers == emptyMap
         pending == emptySet
+        replicas == emptySet
         replicaState == mapKeys(replicas, { role: "follower", logIndex: 0, votedFor: null })
         log == emptyList
         commitIndex == 0

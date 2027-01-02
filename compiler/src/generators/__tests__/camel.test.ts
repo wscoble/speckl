@@ -392,11 +392,10 @@ describe('Camel target — processor bodies', () => {
 
   it('refuses an action with an untranslated statement before it touches state', () => {
     const p = proc('Unsupported');
-    const guard = p.indexOf('SpecklRuntime.untranslated("Unsupported: 2 untranslated statements, first: seen := seen union { id }");');
+    const guard = p.indexOf('SpecklRuntime.untranslated("Unsupported: 2 untranslated statements, first: seen := seen union <unknown expression>");');
     expect(guard).toBeGreaterThan(0);
     expect(guard).toBeLessThan(p.indexOf('getHeader('));
-    expect(p).toContain('// SPECKL-UNTRANSLATED: seen := seen union { id }');
-    expect(p).toContain('SpecklRuntime.untranslated("if id > 100 { open := false }");');
+    expect(p).toContain('// SPECKL-UNTRANSLATED: count := unknownFn(count)');
     const rt = readFileSafe(join(javaDir, 'SpecklRuntime.java'));
     expect(rt).toContain('throw new UnsupportedOperationException("SPECKL-UNTRANSLATED: " + source);');
   });

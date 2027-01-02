@@ -11,7 +11,10 @@ export function parseInitBlock(inner: string): InitNode {
   const assignStrs = splitTopLevel(inner);
 
   for (let idx = 0; idx < assignStrs.length; idx++) {
-    const match = assignStrs[idx].match(/^(\w+)\s*:=\s*(.+)$/);
+    // `:=` is the assignment form. `==` is the equality spelling used by
+    // many examples; dropping it left init empty and BMC unconstrained.
+    const letMatch = assignStrs[idx].match(/^let\s+(\w+)\s*(?::=|==)\s*(.+)$/);
+    const match = letMatch ?? assignStrs[idx].match(/^(\w+)\s*(?::=|==)\s*(.+)$/);
     if (!match) continue;
     let expr = match[2].trim();
     // Multi-line expressions: record/map literals span several lines in the

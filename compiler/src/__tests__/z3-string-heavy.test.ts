@@ -166,12 +166,9 @@ describe.skipIf(!hasZ3)('Z3 backends: fail-closed paths for string-heavy shapes 
     expect(z3CleanError(ast)).toBe('');
   }, 60_000);
 
-  it('an AST-backend invariant holding a list literal fails loudly, never as a claimed check', () => {
-    // Known, documented limit (CHANGELOG): the AST backend cannot lower a
-    // list literal inside an invariant. The emitted form is invalid SMT, so
-    // z3 errors and the verifier fails the spec: fail closed. The invariant
-    // must never silently vanish and never silently pass. The IR backend,
-    // on the Seq list model, lowers the same literal and runs clean.
+  it('an AST-backend invariant holding a list literal is encoded and runs clean', () => {
+    // List literals lower to Array stores. The invariant is a real check,
+    // not a skipped assertion that the sanitizer then dropped.
     const exact = `speck ExactProbe {
     state {
         recommended: List(String)
@@ -186,7 +183,9 @@ describe.skipIf(!hasZ3)('Z3 backends: fail-closed paths for string-heavy shapes 
 `;
     const { files } = emit('ExactProbe', exact);
     const ast = files['ExactProbe.smt2'];
-    expect(z3CleanError(ast)).not.toBe('');
+    expect(ast).toContain('(define-fun ExactContents () Bool');
+    expect(ast).not.toContain('speckl_unencoded_ExactContents');
+    expect(z3CleanError(ast)).toBe('');
     const ir = files['ExactProbe.ir.smt2'];
     expect(ir).toContain('(seq.++');
     expect(z3CleanError(ir)).toBe('');

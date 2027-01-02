@@ -6,7 +6,7 @@ import { TokenType, tokenize, Token as TokenT, Tokenizer } from './tokenizer.js'
 import {
   Expr, BinaryOp, LiteralExpr, IdentExpr, UnaryExpr, BinaryExpr,
   CallExpr, MemberExpr, IndexExpr, IfExpr, ObjectExpr, SetExpr,
-  MapExpr, RangeExpr, ParenthesizedExpr
+  MapExpr, RangeExpr, ParenthesizedExpr, ForallExpr
 } from './ast.js';
 
 // --- Precedence (higher = binds tighter) ---
@@ -39,6 +39,7 @@ function precOf(type: TokenType, value?: string): number {
     }
   }
   switch (type) {
+    case TokenType.ARROW: return PREC.IMPLIES;
     case TokenType.DBLPIPE: return PREC.OR;
     case TokenType.DBLAMP: return PREC.AND;
     case TokenType.EQ: case TokenType.NEQ: return PREC.EQUALITY;
@@ -136,9 +137,10 @@ export class ExpressionParser {
 
   private prefix(tok: TokenT): Expr {
     switch (tok.type) {
+      case TokenType.FORALL:
+        return this.parseForall(tok);
       case TokenType.IDENT:
       case TokenType.TYPE:
-      case TokenType.FORALL:
       case TokenType.CONSTANT:
         return this.identOrCall(tok);
       case TokenType.NUMBER:
@@ -169,8 +171,8 @@ export class ExpressionParser {
   }
 
   private identOrCall(tok: TokenT): Expr {
-    // "not" as unary prefix keyword (when not followed by . or ()
-    if (tok.value === 'not' && this.current().type !== TokenType.LPAREN && this.current().type !== TokenType.DOT) {
+    // "not" is a unary prefix, including `not (writerActive and checkpointActive)`.
+    if (tok.value === 'not' && this.current().type !== TokenType.DOT) {
       return { kind: 'unary', op: 'not', operand: this.expr(PREC.PREFIX), token: tok } as UnaryExpr;
     }
     // Function call: ident(
@@ -195,7 +197,7 @@ export class ExpressionParser {
         return this.parseIndex(left, opTok);
       default: {
         // Binary operator (symbol or ident-based keyword)
-        const op = binOp(opTok.type, opTok.value);
+        const op = opTok.type === TokenType.ARROW ? 'implies' : binOp(opTok.type, opTok.value);
         if (!op) throw new Error(`Not an infix operator: ${opTok.type} '${opTok.value}'`);
         // `a implies b implies c` is `a implies (b implies c)`.
         const right = this.expr(op === 'implies' ? PREC.LOWEST : p);
@@ -205,6 +207,19 @@ export class ExpressionParser {
   }
 
   // --- Specific parsers ---
+
+  private parseForall(tok: TokenT): ForallExpr {
+    const varTok = this.expect(TokenType.IDENT, 'Expected binder name after forall');
+    const inTok = this.current();
+    if (!(inTok.type === TokenType.IDENT && inTok.value === 'in') && inTok.type !== TokenType.IN) {
+      throw new Error(`Expected 'in' after forall binder at ${inTok.line}:${inTok.col}`);
+    }
+    this.advance();
+    const domain = this.expr(PREC.LOWEST);
+    this.expect(TokenType.COLON, 'Expected : after forall domain');
+    const body = this.expr(PREC.LOWEST);
+    return { kind: 'forall', variable: varTok.value, domain, body, token: tok };
+  }
 
   private parseIf(ifTok: TokenT): IfExpr {
     const condition = this.expr(PREC.LOWEST);
@@ -241,7 +256,10 @@ export class ExpressionParser {
       return { kind: 'object', fields, spread: spreadBase, token: openTok } as ObjectExpr;
     }
 
-    const first = this.expr(PREC.LOWEST);
+    // Parse the first entry above implication so `{ 1 -> f(y) }` stays a map
+    // literal. `->` is also SpeckDL implication, and implication would
+    // otherwise consume the arrow before this brace parser sees it.
+    const first = this.expr(PREC.IMPLIES);
 
     // Map literal: key -> val
     if (this.current().type === TokenType.ARROW) {
@@ -273,7 +291,11 @@ export class ExpressionParser {
       while (this.current().type === TokenType.COMMA) {
         this.advance();
         if (this.current().type === TokenType.RBRACE) break;
-        const keyTok = this.expect(TokenType.IDENT, 'Expected field name');
+        const keyTok = this.current();
+        if (keyTok.type !== TokenType.IDENT && keyTok.type !== TokenType.NUMBER) {
+          throw new Error(`Expected field name but got ${keyTok.type} ('${keyTok.value}') at ${keyTok.line}:${keyTok.col}`);
+        }
+        this.advance();
         this.expect(TokenType.COLON, 'Expected :');
         const v = this.expr(PREC.LOWEST);
         fields.push({ key: keyTok.value, value: v });

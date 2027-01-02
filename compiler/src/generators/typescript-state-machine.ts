@@ -54,6 +54,10 @@ function emitSpeck(speck: SpeckNode): string {
     }
   }
   const constraints = members.filter(m => m.type === 'constraint') as ConstraintNode[];
+  const invariants = members.filter(m => m.type === 'invariant') as Array<{ type: 'invariant'; name: string; expr: string }>;
+  const namedPredicates = new Map<string, string>();
+  for (const inv of invariants) namedPredicates.set(inv.name, inv.expr);
+  for (const c of constraints) if (c.name) namedPredicates.set(c.name, c.expr);
   const verifies = members.filter(m => m.type === 'verify') as VerifyNode[];
 
   // Collect ALL enum-like interfaces (interfaces with method names treated as enum values)
@@ -79,6 +83,14 @@ function emitSpeck(speck: SpeckNode): string {
             });
           }
         }
+      }
+    }
+    for (const a of initNode?.assignments ?? []) {
+      const matches = a.expr.match(/\b[A-Z][a-zA-Z]+\b/g);
+      if (matches) {
+        matches.forEach((m: string) => {
+          if (!builtinTypes.has(m) && m !== 'None' && m !== 'Some') seen.add(m);
+        });
       }
     }
     stateValues = Array.from(seen).sort();
@@ -180,7 +192,7 @@ function emitSpeck(speck: SpeckNode): string {
   }
   const allEnums: string[] = [];
   for (const [enumName, values] of enumMap) {
-    const fullEnumName = `${speck.name}${enumName}`;
+    const fullEnumName = enumName.startsWith(speck.name) ? enumName : `${speck.name}${enumName}`;
     const enumDef = `export const ${fullEnumName} = {\n` +
       values.map((v: string) => `  ${v}: '${v.toLowerCase()}',`).join('\n') +
       '\n} as const;\n' +
@@ -229,6 +241,8 @@ function emitSpeck(speck: SpeckNode): string {
   }));
 
   const stateVarNames = new Set(stateVars.map(v => v.name));
+  // `next` names the successor-action set in temporal invariants.
+  stateVarNames.add('next');
 
   // Collect identifier types used in state vars and action params (opaque record types)
   // These are types like 'Account', 'Transfer' that are referenced but not defined in the spec
@@ -250,6 +264,8 @@ function emitSpeck(speck: SpeckNode): string {
   }
   for (const v of (stateNode?.variables ?? [])) collectIdents(v.typeExpr);
   for (const a of actions) for (const p of a.params) collectIdents(p.type);
+  for (const iface of allInterfaces) for (const f of iface.fields ?? []) collectIdents(f.type);
+  for (const iface of allInterfaces) opaqueRecordTypes.delete(cleanName(iface.name));
 
   // Collect which state variables are Map types (for bracket -> .get() translation)
   const mapVarNames = new Set(stateVars
@@ -266,13 +282,25 @@ function emitSpeck(speck: SpeckNode): string {
     allKnownStateValues.push(...values);
   }
 
+  const initLocals = new Set<string>();
   const initAssignments = initNode
     ? initNode.assignments.map(a => {
         const name = cleanName(a.name);
-        const expr = cleanExpr(a.expr);
-        // Replace bare state literals with enum refs in init
-        const enumRef = replaceStateWithEnum(expr, stateEnumName, allKnownStateValues);
-        return `    this.${name} = ${enumRef};`;
+        // Translate collection sugar before rewriteExpr hides string literals.
+        const sugar = cleanExpr(a.expr)
+          .replace(/\bemptyMap\b/g, 'new Map()')
+          .replace(/\bemptySet\b/g, 'new Set()')
+          .replace(/\{(\s*"[^"]+"(?:\s*,\s*"[^"]+")*\s*)\}/g, 'new Set([$1])')
+          .replace(/\bmapKeys\(([^,]+),\s*([^)]+)\)/g, 'new Map([...($1)].map((k) => [k, $2]))');
+        let expr = rewriteExpr(sugar, stateVarNames, mapVarNames, initLocals, stateEnumName, allKnownStateValues);
+        // rewriteExpr already substituted enum values and restored string
+        // literals. A second pass would rewrite Idle inside "Idle".
+        const initValue = mapVarNames.has(name) ? mapLiteralToTs(expr) : expr;
+        if (!stateVarNames.has(name)) {
+          initLocals.add(name);
+          return `    const ${name} = ${initValue};`;
+        }
+        return `    this.${name} = ${initValue};`;
       }).join('\n')
     : '';
 
@@ -283,7 +311,7 @@ function emitSpeck(speck: SpeckNode): string {
     // Constraint syntax: forall var in collection: expr
     // → collection.every(var => translateExpr(expr))
     // Or: direct boolean expression → translateExpr(expr)
-    const cExpr = c.expr.trim();
+    const cExpr = normalizePredicate(c.expr.trim());
     const forallMatch = cExpr.match(/^forall\s+(\w+)\s+in\s+([\w.]+):\s*(.+)$/s);
     let tsBody: string;
     if (forallMatch) {
@@ -309,7 +337,7 @@ function emitSpeck(speck: SpeckNode): string {
     } else {
       // Direct boolean expression
       const exprTs = rewriteExpr(
-        translateLtlInner(cExpr),
+        translateInfixImplies(translateLtlInner(cExpr)),
         stateVarNames,
         mapVarNames,
         new Set(),
@@ -348,14 +376,15 @@ function emitSpeck(speck: SpeckNode): string {
     // the LTL operator's closing paren — strip it (we already matched the
     // outer parens above). For non-LTL formulas (no paren-wrapped head),
     // treat the whole string as a single-state property.
-    const innerRaw = ltlMatch ? ltlMatch[2].trim() : formula;
+    const innerNamed = ltlMatch ? ltlMatch[2].trim() : formula;
+    const innerRaw = normalizePredicate(namedPredicates.get(innerNamed) ?? innerNamed);
     // The LTL formula's body is a SpeckDL boolean expression. It can use
     // SpeckDL keywords (`and`, `or`, `not`, `implies`, `in`) which TS
     // doesn't recognise. We translate the *operator keywords* here and
     // let `rewriteExpr` handle the *identifier* prefixing and the
     // trailing-comparison / state-enum substitutions it already knows.
     const innerTs = rewriteExpr(
-      translateLtlInner(innerRaw),
+      translateInfixImplies(translateLtlInner(innerRaw)),
       stateVarNames,
       mapVarNames,
       new Set<string>(),  // no action-local names in a verify body
@@ -444,6 +473,7 @@ function emitSpeck(speck: SpeckNode): string {
 ${opaqueTypeDecls}${runtimeApi.preamble}export class ${className} {
 ${statePropertiesNonNull}
   decisionLog: ${logType} = [];
+  next: { name: string; params: Record<string, unknown> }[] = [];
 
   constructor() {
 ${initAssignments || '    // No init block defined'}
@@ -600,6 +630,7 @@ function emitAction(action: ActionNode, stateVarNames: Set<string>, mapVarNames:
   // Statements in SpeckDL order: emit lets before guards so guards can reference them
   // (SpeckDL allows guards to reference let-bound variables that appear before them)
   const bodyParts: string[] = [];
+  const postParts: string[] = [];
   for (const stmt of action.statements) {
     switch (stmt.type) {
       case 'precondition': {
@@ -626,10 +657,17 @@ function emitAction(action: ActionNode, stateVarNames: Set<string>, mapVarNames:
         break;
       }
       case 'assign': {
-        const target = cleanName(stmt.target);
-        const expr = rewriteExpr(stmt.expr, stateVarNames, mapVarNames, localNames, stateEnumName, knownStateValues);
+        const target = cleanName(stmt.target).replace(/^this\./, '');
+        let expr = rewriteExpr(stmt.expr, stateVarNames, mapVarNames, localNames, stateEnumName, knownStateValues);
+        if (mapVarNames.has(target)) expr = mapLiteralToTs(expr);
         // Handle Map bracket assignment: mapVar[index] := value -> this.mapVar.set(index, value)
         // Support nested brackets by finding the outermost [ ] pair
+        const mapFieldMatch = target.match(/^(\w+)\[([\s\S]+)\]\.(\w+)$/);
+        if (mapFieldMatch && mapVarNames.has(mapFieldMatch[1])) {
+          const indexExpr = rewriteExpr(mapFieldMatch[2], stateVarNames, mapVarNames, localNames, stateEnumName, knownStateValues);
+          bodyParts.push(`    this.${mapFieldMatch[1]}.get(${indexExpr})!.${mapFieldMatch[3]} = ${expr};`);
+          break;
+        }
         const mapBracketMatch = target.match(/^(\w+)\[([\s\S]+)\]$/);
         if (mapBracketMatch && mapVarNames.has(mapBracketMatch[1])) {
           const indexExpr = rewriteExpr(mapBracketMatch[2], stateVarNames, mapVarNames, localNames, stateEnumName, knownStateValues);
@@ -667,7 +705,7 @@ function emitAction(action: ActionNode, stateVarNames: Set<string>, mapVarNames:
         break;
       }
       case 'ifblock': {
-        bodyParts.push(`    // TODO: SpeckDL conditional block (if/else) - manual translation required`);
+        bodyParts.push(emitIfBlock(stmt.raw ?? '', stateVarNames, mapVarNames, localNames, stateEnumName, knownStateValues));
         break;
       }
       case 'return': {
@@ -679,12 +717,12 @@ function emitAction(action: ActionNode, stateVarNames: Set<string>, mapVarNames:
         const expr = rewriteExpr(stmt.expr, stateVarNames, mapVarNames, localNames, stateEnumName, knownStateValues);
         const needsTsIgnore = /===\s*\{|===\s*\[/.test(expr);
         const tsIgnore = needsTsIgnore ? '    // @ts-expect-error TS2839 — generated spec comparison (structural equality not available in JS)\n' : '';
-        bodyParts.push(`${tsIgnore}    // postcondition: ${expr}\n    if (!(${expr})) throw new Error('Postcondition failed: ${expr.replace(/'/g, "\\'")}');`);
+        postParts.push(`${tsIgnore}    // postcondition: ${expr}\n    if (!(${expr})) throw new Error('Postcondition failed: ${expr.replace(/'/g, "\\'")}');`);
         break;
       }
     }
   }
-  const bodyPartsStr = bodyParts.filter(Boolean).join('\n');
+  const bodyPartsStr = [...bodyParts, ...postParts].filter(Boolean).join('\n');
 
   // Detect parser-dropped variables (let/forall blocks the parser doesn't emit)
   const reservedWords = new Set([
@@ -749,6 +787,9 @@ function rewriteExpr(expr: string, stateVarNames: Set<string>, mapVarNames: Set<
     .replace(/\blen\(([^)]+)\)/g, '$1.length')
     .replace(/\bjoin\(([^,{}]+),\s*([^)]+)\)/g, '$1 + $2')
     .replace(/\bforall\s+(\w+)\s+in\s+([^:]+):\s*(.+)/g, '$2.every(($1) => $3)');
+
+  // Post-state primes name the same variable; the runtime checks the live state.
+  ts = ts.replace(/\b([A-Za-z_]\w*)'/g, '$1');
 
   // Step 2: Protect string literals so enum replacement doesn't touch them
   const stringLiterals: string[] = [];
@@ -841,7 +882,10 @@ function rewriteExpr(expr: string, stateVarNames: Set<string>, mapVarNames: Set<
   ts = ts.replace(/(\S+)\s+in\s+(\S+)\.keys/g, '$2.has($1)');
   // 5a-pre: Handle __IN_LEFT__X__IN_RIGHT__Y__IN_END__ placeholders from translateLtlInner
   // Use [^_] character class won't work for identifiers with underscores, so use a broader pattern
-  ts = ts.replace(/__IN_LEFT__([A-Za-z_][A-Za-z0-9_.]*)__IN_RIGHT__([A-Za-z_][A-Za-z0-9_.]*)__IN_END__/g, '$2.has($1)');
+  ts = ts.replace(/__IN_LEFT__([A-Za-z_][A-Za-z0-9_.]*)__IN_RIGHT__(.+?)__IN_END__/g, (_m, left, right) => {
+    const coll = String(right).replace(/\.keys$/, '');
+    return `${coll}.has(${left})`;
+  });
   // 5a3: x in <set> -> <set>.has(x)  (e.g. "id in pending" -> "pending.has(id)")
   ts = ts.replace(/(\S+)\s+in\s+(\S+)/g, (match, key, collection) => {
     // Only replace if collection looks like a state variable (not a JS keyword)
@@ -940,13 +984,21 @@ function rewriteExpr(expr: string, stateVarNames: Set<string>, mapVarNames: Set<
 
   // 5d6: emptySet -> new Set()
   ts = ts.replace(/\bemptySet\b/g, 'new Set()');
+  ts = ts.replace(/\bemptyList\b/g, '[]');
+  ts = ts.replace(/\bNone\b/g, 'null');
+  ts = ts.replace(/\bSome\(([^)]+)\)/g, '$1');
 
   // 5e: Clean up trailing empty comparisons (===) — expression has no RHS after old() removal
   //     "accounts[t.from].debits_posted ===" -> "accounts[t.from].debits_posted === accounts[t.from].debits_posted"
   ts = ts.replace(/(\S+)\s*===\s*$/g, '$1 === $1');
 
   // 5f: append(X, Y) -> [...X, Y] (list append) — use spread on arrays, fine without downlevelIteration
-  ts = ts.replace(/\bappend\(([^,{}]+),\s*([^)]+)\)/g, '[...$1, $2]');
+  ts = ts.replace(/\bappend\(([^,{}]+),\s*([^)]+)\)/g, '$1.concat($2)');
+  ts = ts.replace(/(?<!\.)\bconcat\(([^,]+),\s*([^)]+)\)/g, '$1.concat($2)');
+  ts = ts.replace(/\btake\(([^,]+),\s*([^)]+)\)/g, '$1.slice(0, $2)');
+
+  // Map iterators are not arrays: .values.every / .keys.some need Array.from.
+  ts = ts.replace(/\b(this\.\w+)\.(keys|values)\.(every|some)\(/g, 'Array.from($1.$2()).$3(');
 
   // 5g: Map access via bracket -> .get()  (e.g. "transfers[id]" -> "transfers.get(id)")
   //     Only applies to state variables that are Map types
@@ -998,9 +1050,12 @@ function rewriteExpr(expr: string, stateVarNames: Set<string>, mapVarNames: Set<
   // Restore object literals (protected in step 3)
   // For Map-typed assignments, convert {k: v} -> new Map([[k, v]])
   ts = ts.replace(/__OBJ_LIT_(\d+)__/g, (_, i) => {
-    const lit = objectLiterals[parseInt(i)];
+    // String placeholders were hidden inside the object before the string restore.
+    const raw = objectLiterals[parseInt(i)];
     // If undefined, this placeholder was created in an outer rewriteExpr call — leave it
-    if (lit === undefined) return `__OBJ_LIT_${i}__`;
+    if (raw === undefined) return `__OBJ_LIT_${i}__`;
+    // String placeholders were hidden inside the object before the string restore.
+    const lit = raw.replace(/__STR_LIT_(\d+)__/g, (_m, n) => stringLiterals[parseInt(n)] ?? _m);
     // Check if this looks like a Map literal: {number: value}
     const mapMatch = lit.match(/^\{\s*(\d+)\s*:\s*([^,{}]+)\s*\}$/);
     if (mapMatch) {
@@ -1014,6 +1069,14 @@ function rewriteExpr(expr: string, stateVarNames: Set<string>, mapVarNames: Set<
     });
     return rewritten;
   });
+
+  for (const name of stateVarNames) {
+    if (localNames.has(name)) continue;
+    ts = ts.replace(new RegExp(`(?<!this\\.)\\b${name}\\b(?!:)`, 'g'), `this.${name}`);
+  }
+
+  // Union and set rewrites can reintroduce object text after the first string restore.
+  ts = ts.replace(/__STR_LIT_(\d+)__/g, (_m, i) => stringLiterals[parseInt(i)] ?? _m);
 
   return ts.trim();
 }
@@ -1034,6 +1097,9 @@ function memberKey(m: MemberNode): string {
   // so multiple verify/constraint blocks aren't deduped to one.
   if (m.type === 'verify') return `verify:${(m as any).temporalExpr || ''}`;
   if (m.type === 'constraint') return `constraint:${(m as any).expr || ''}`;
+  // Invariants share a type key otherwise, so every invariant after the
+  // first is dropped and Always(Name) emits an undeclared identifier.
+  if (m.type === 'invariant') return `invariant:${(m as { name?: string }).name || ''}`;
   if (m.type === 'oneof') return `oneof:${(m as any).name || ''}`;
   if (m.type === 'transition') return `transition:${(m as any).name || ''}`;
   if (m.type === 'service') return `service:${(m as any).name || ''}`;
@@ -1053,6 +1119,158 @@ function isEmptyStub(m: MemberNode): boolean {
 
 function cleanName(s: string): string {
   return s.replace(/,$/, '').trim();
+}
+
+function chunksOpen(text: string, index: number): boolean {
+  return /\b(?:forall|exists)\s+\w+\s+in\s+[^:]+:/.test(text.slice(0, index));
+}
+
+function normalizePredicate(expr: string): string {
+  const text = expr.replace(/\/\/.*$/gm, ' ').replace(/->/g, ' implies ').replace(/\s+/g, ' ').trim();
+  const chunks: string[] = [];
+  const quant = /\b(?:forall|exists)\s+\w+\s+in\s+/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = quant.exec(text)) !== null) {
+    const before = text.slice(0, m.index).trimEnd();
+    const prev = before.split(/\s+/).pop() ?? '';
+    // Nested quantifiers stay inside the open forall/exists body.
+    // `exists` after a let binding is nested; a later `forall` starts the next clause.
+    const nestedExists = m[0].startsWith('exists') && chunksOpen(text, m.index);
+    if (m.index > 0 && !nestedExists && prev !== 'and' && prev !== 'or' && prev !== 'not' && prev !== 'implies' && prev !== ':' && prev !== '(') {
+      chunks.push(text.slice(last, m.index).trim());
+      last = m.index;
+    }
+  }
+  chunks.push(text.slice(last).trim());
+  return chunks.map(chunk => {
+    const q = chunk.match(/^(forall|exists)\s+(\w+)\s+in\s+([^:]+):\s*(.*)$/);
+    if (!q) return translateInfixImplies(joinClauses(chunk));
+    return `${q[1]} ${q[2]} in ${q[3]}: ${translateInfixImplies(predicateBody(q[4]))}`;
+  }).join(' and ');
+}
+
+function predicateBody(body: string): string {
+  const lets: { name: string; expr: string }[] = [];
+  let rest = body.trim();
+  while (true) {
+    const m = rest.match(/^let\s+(\w+)\s*:=\s*(.+?)(?:(?=\s+(?:let\s+\w+\s*:=|[A-Za-z_(]))(.*)|$)/);
+    if (!m) break;
+    lets.push({ name: m[1], expr: m[2].trim() });
+    rest = (m[3] ?? '').trim();
+  }
+  // A nested quantifier still owns its own `let` bindings. Joining clauses
+  // here would glue the let to the following predicate before that body is translated.
+  let out = /^(?:forall|exists)\b/.test(rest)
+    ? rest
+    : translateInfixImplies(joinClauses(rest || 'true'));
+  for (let i = lets.length - 1; i >= 0; i--) {
+    out = `((${lets[i].name}: any) => (${out}))(${lets[i].expr})`;
+  }
+  return out;
+}
+
+/** Insert `and` between adjacent clauses that the source wrote on separate lines. */
+function joinClauses(body: string): string {
+  const re = /"(?:\\.|[^"\\])*"|[A-Za-z_][\w.']*|\d+(?:\.\d+)?|==|!=|<=|>=|&&|\|\||[()[\]]|[^\s]/g;
+  const tokens: { text: string; index: number }[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(body)) !== null) tokens.push({ text: m[0], index: m.index });
+  const endsClause = (t: string) => /^(?:[A-Za-z_][\w.']*|\d+(?:\.\d+)?|[)\]])$/.test(t) || /^"/.test(t);
+  const startsClause = (t: string) => /^[A-Za-z_]/.test(t) || /^"/.test(t);
+  const ops = new Set(['and', 'or', 'not', 'implies', 'in', 'notIn', 'forall', 'exists', 'let', '==', '!=', '<=', '>=', '<', '>', '+', '-', '*', '/', '&&', '||', 'union']);
+  let out = '';
+  let cursor = 0;
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    const prev = tokens[i - 1]?.text;
+    if (prev && endsClause(prev) && startsClause(t.text) && !ops.has(prev) && !ops.has(t.text)) {
+      out += body.slice(cursor, t.index) + ' and ';
+      cursor = t.index;
+    }
+  }
+  out += body.slice(cursor);
+  return out.replace(/&&/g, ' and ').replace(/\|\|/g, ' or ');
+}
+
+function translateInfixImplies(expr: string): string {
+  const idx = findTopLevelImplies(expr);
+  if (idx < 0) return expr;
+  const left = translateInfixImplies(expr.slice(0, idx).trim());
+  const right = translateInfixImplies(expr.slice(idx + 'implies'.length).trim());
+  return `(!(${left}) || (${right}))`;
+}
+
+function findTopLevelImplies(expr: string): number {
+  let depth = 0;
+  for (let i = 0; i < expr.length; i++) {
+    const c = expr[i];
+    if (c === '(') depth++;
+    else if (c === ')') depth--;
+    else if (depth === 0 && expr.startsWith('implies', i) && (i === 0 || !/\w/.test(expr[i - 1])) && (i + 7 === expr.length || !/\w/.test(expr[i + 7]))) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+function mapLiteralToTs(expr: string): string {
+  const trimmed = expr.trim();
+  const m = trimmed.match(/^\{([\s\S]*)\}$/);
+  if (!m || !m[1].includes(':')) return expr;
+  const entries = m[1].split(',').map(part => part.trim()).filter(Boolean).map(part => {
+    const colon = part.indexOf(':');
+    if (colon < 0) return null;
+    return `[${part.slice(0, colon).trim()}, ${part.slice(colon + 1).trim()}]`;
+  });
+  if (entries.some(e => e === null)) return expr;
+  return `new Map([${entries.join(', ')}])`;
+}
+
+function emitIfBlock(raw: string, stateVarNames: Set<string>, mapVarNames: Set<string>, localNames: Set<string>, stateEnumName: string, knownStateValues: string[]): string {
+  const text = raw.trim();
+  const open = text.indexOf('{');
+  const close = text.lastIndexOf('}');
+  if (!text.startsWith('if ') || open < 0 || close < open) {
+    return `    throw new Error(${JSON.stringify(`speckl: untranslated statement: ${text}`)});`;
+  }
+  const cond = rewriteExpr(translateInfixImplies(text.slice(3, open).trim()), stateVarNames, mapVarNames, localNames, stateEnumName, knownStateValues);
+  const rawBody = text.slice(open + 1, close).trim();
+  const returns = /\breturn\b\s*$/.test(rawBody);
+  const body = rawBody.replace(/\breturn\b\s*$/, '').trim();
+  const lets: string[] = [];
+  let rest = body;
+  while (true) {
+    const lm = rest.match(/^let\s+(\w+)\s*:=\s*(.+?)(?=\s+(?:let\s+\w+\s*:=|(?:this\.)?\w+(?:\[[^\]]+\])?(?:\.\w+)?\s*:=)|$)/);
+    if (!lm) break;
+    localNames.add(lm[1]);
+    lets.push(`const ${lm[1]} = ${rewriteExpr(lm[2].trim(), stateVarNames, mapVarNames, localNames, stateEnumName, knownStateValues)};`);
+    rest = rest.slice(lm[0].length).trim();
+  }
+  const assigns = rest.split(/(?=(?:^|\s)(?:this\.)?\w+(?:\[[^\]]+\])?(?:\.\w+)?\s*:=)/).map(s => s.trim()).filter(Boolean);
+  if (assigns.length === 0 && lets.length === 0) {
+    return `    throw new Error(${JSON.stringify(`speckl: untranslated statement: ${text}`)});`;
+  }
+  const stmts: string[] = [...lets];
+  for (const piece of assigns) {
+    const assign = piece.match(/^((?:this\.)?\w+(?:\[[^\]]+\])?(?:\.\w+)?)\s*:=\s*(.+)$/);
+    if (!assign) {
+      return `    throw new Error(${JSON.stringify(`speckl: untranslated statement: ${text}`)});`;
+    }
+    const target = assign[1].replace(/^this\./, '');
+    const value = rewriteExpr(assign[2].trim(), stateVarNames, mapVarNames, localNames, stateEnumName, knownStateValues);
+    const mapField = target.match(/^(\w+)\[([^\]]+)\]\.(\w+)$/);
+    if (mapField && mapVarNames.has(mapField[1])) {
+      const indexExpr = rewriteExpr(mapField[2], stateVarNames, mapVarNames, localNames, stateEnumName, knownStateValues);
+      stmts.push(`this.${mapField[1]}.get(${indexExpr})!.${mapField[3]} = ${value};`);
+    } else if (mapVarNames.has(target.replace(/\[.*$/, '')) && target.includes('[')) {
+      stmts.push(`this.${target.replace(/\[([^\]]+)\]/, '')}.set(${rewriteExpr(target.match(/\[([^\]]+)\]/)![1], stateVarNames, mapVarNames, localNames, stateEnumName, knownStateValues)}, ${value});`);
+    } else {
+      stmts.push(localNames.has(target) ? `${target} = ${value};` : `this.${target} = ${value};`);
+    }
+  }
+  const ret = returns ? '\n      return;' : '';
+  return `    if (${cond}) {\n      ${stmts.join('\n      ')}${ret}\n    }`;
 }
 
 function replaceStateWithEnum(expr: string, enumName: string, knownStateValues: string[]): string {
@@ -1121,20 +1339,13 @@ function translateLtlInner(expr: string): string {
   do {
     prevOut = out;
     // Match innermost forall (no forall/exists in the body portion)
-    out = out.replace(
-      /\b(forall|exists)\s+(\w+)\s+in\s+([\w.]+):\s*((?:(?!\b(?:forall|exists)\s+\w+\s+in\s+).)+)$/s,
-      (fullMatch, quant, varName, collName, body) => {
-        const bodyT = translateLtlInner(body.trim());
-        const method = quant === 'forall' ? 'every' : 'some';
-        return `${collName}.${method}((${varName}: any) => ${bodyT})`;
-      }
-    );
+    out = replaceInnermostQuantifier(out);
   } while (out !== prevOut);
 
   // Translate 'in' operator: X in Y → __in__(X, Y) placeholder
   // rewriteExpr will convert this to Y.has(X) or Y.includes(X) later.
   // Do this after implies expansion and forall/exists so 'in' isn't split.
-  out = out.replace(/(\b\w+(?:\.\w+)*)\s+in\s+(\b\w+(?:\.\w+)*)/g, '__IN_LEFT__$1__IN_RIGHT__$2__IN_END__');
+  out = out.replace(/(\b\w+(?:\.\w+)*)\s+in\s+(\b\w+(?:\[[^\]]+\])?(?:\.\w+)*)/g, '__IN_LEFT__$1__IN_RIGHT__$2__IN_END__');
 
   return out;
 }
@@ -1143,6 +1354,33 @@ function translateLtlInner(expr: string): string {
  * Find the index of the top-level comma in `s` (i.e. a comma at paren
  * depth 0). Returns -1 if none.
  */
+/** Translate the innermost forall/exists whose body contains no further quantifier. */
+function replaceInnermostQuantifier(expr: string): string {
+  const re = /\b(forall|exists)\s+(\w+)\s+in\s+([\w.]+):\s*/g;
+  let m: RegExpExecArray | null;
+  let chosen: { index: number; quant: string; varName: string; coll: string; bodyStart: number } | null = null;
+  while ((m = re.exec(expr)) !== null) {
+    const rest = expr.slice(m.index + m[0].length);
+    if (/\b(?:forall|exists)\s+\w+\s+in\s+/.test(rest)) continue;
+    chosen = { index: m.index, quant: m[1], varName: m[2], coll: m[3], bodyStart: m.index + m[0].length };
+  }
+  if (!chosen) return expr;
+  let depth = 0;
+  let end = expr.length;
+  for (let i = chosen.bodyStart; i < expr.length; i++) {
+    const c = expr[i];
+    if (c === '(') depth++;
+    else if (c === ')') {
+      if (depth === 0) { end = i; break; }
+      depth--;
+    }
+  }
+  const body = expr.slice(chosen.bodyStart, end).trim();
+  const bodyT = translateLtlInner(predicateBody(body));
+  const method = chosen.quant === 'forall' ? 'every' : 'some';
+  return expr.slice(0, chosen.index) + `${chosen.coll}.${method}((${chosen.varName}: any) => ${bodyT})` + expr.slice(end);
+}
+
 function findTopLevelComma(s: string): number {
   let depth = 0;
   for (let i = 0; i < s.length; i++) {
@@ -1155,6 +1393,12 @@ function findTopLevelComma(s: string): number {
 }
 
 function tsType(t: any, speckName: string = '', enumMap?: Map<string, string[]>): string {
+  if (!t) return 'unknown';
+  const rendered = renderTsType(t, speckName, enumMap);
+  return t.nullable ? `${rendered} | null` : rendered;
+}
+
+function renderTsType(t: any, speckName: string = '', enumMap?: Map<string, string[]>): string {
   if (!t) return 'unknown';
   if (t.type === 'primitive') {
     const map: Record<string, string> = {

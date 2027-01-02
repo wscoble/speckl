@@ -138,6 +138,7 @@ PodcastPublishing.speckdl PodcastPublishing
   verify:LiveNeedsFlow
 PreconditionTest.speckdl PreconditionTest
   state:
+  init:
   action:SetBalance
   action:Deactivate
 Raft.speckdl Raft

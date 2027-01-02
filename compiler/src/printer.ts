@@ -236,8 +236,7 @@ function printState(node: { variables: { name: string; typeExpr: TypeExpr; defau
 function printInit(node: { assignments: { name: string; expr: string }[] }): string[] {
   const lines = ['init {'];
   for (const a of node.assignments) {
-    // `:=` is the assignment form parseInitBlock understands; the `==` source
-    // form is not captured as assignments by the parser (see parseInitBlock).
+    // parseInitBlock captures both `:=` and `==`; the printer emits `:=`.
     lines.push(`    ${a.name} := ${a.expr}`);
   }
   lines.push('}');

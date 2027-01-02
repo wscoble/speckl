@@ -41,6 +41,8 @@ export function exprToSource(e: Expr): string {
       return `{ ${e.entries.map(m => `${exprToSource(m.key)} -> ${exprToSource(m.value)}`).join(', ')} }`;
     case 'range':
       return `[${e.start}..${exprToSource(e.end)}]`;
+    case 'forall':
+      return `forall ${e.variable} in ${exprToSource(e.domain)}: ${exprToSource(e.body)}`;
     case 'parens':
       return `(${exprToSource(e.expr)})`;
     case 'unparsed':

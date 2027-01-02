@@ -43,7 +43,7 @@ import {
   MetadataFacet,
   FileMetadata, IRDiagnostic,
 } from './types.js';
-import { Expr, ActionStatement } from '../expr/index.js';
+import { Expr, ActionStatement, ForallExpr } from '../expr/index.js';
 import { parseActionStatements, parseExpression, parseExpressionComplete } from '../expr/index.js';
 import { expandImports, importLinks, importsExpanded, speckSourceFile } from '../imports.js';
 import { localDomains } from './domains.js';
@@ -372,6 +372,26 @@ function lowerBehavior(
         })),
         ...(e.external ? { external: true } : {}),
         ...(e.kpi !== undefined ? { kpi: e.kpi } : {}),
+      });
+    }
+  }
+
+  // Emits name events that the spec never declared. Collect those so a
+  // backend can type the payload from the emit fields.
+  const declaredEvents = new Set(events.map(e => e.name));
+  const stateTypes = new Map(stateVars.map(v => [v.name, v.type]));
+  for (const action of actions) {
+    const paramTypes = new Map(action.params.map(p => [p.name, p.type]));
+    for (const stmt of action.statements) {
+      if (stmt.kind !== 'emit' || !stmt.event || declaredEvents.has(stmt.event)) continue;
+      declaredEvents.add(stmt.event);
+      events.push({
+        name: stmt.event,
+        fields: (stmt.fields ?? []).map(f => ({
+          name: f.name,
+          type: inferExprType(f.value, paramTypes, stateTypes),
+          optional: false,
+        })),
       });
     }
   }
@@ -889,7 +909,7 @@ function lowerTypeExpr(t: TypeExpr): IRTypeRef {
   }
   if (t.type === 'list' || t.type === 'set') {
     return {
-      kind: 'list',
+      kind: t.type,
       elementType: t.elementType ? lowerTypeExpr(t.elementType) : { kind: 'primitive', primitive: 'Unknown' },
       ...(t.nullable ? { nullable: true } : {}),
     };
@@ -923,6 +943,75 @@ function lowerTypeExpr(t: TypeExpr): IRTypeRef {
 // Statement lower
 // ─────────────────────────────────────────────────────────────────────
 
+
+function inferExprType(
+  expr: IRExpr,
+  paramTypes: Map<string, IRTypeRef> = new Map(),
+  stateTypes: Map<string, IRTypeRef> = new Map(),
+): IRTypeRef {
+  if (expr.kind === 'string_lit') return { kind: 'primitive', primitive: 'String' };
+  if (expr.kind === 'bool_lit') return { kind: 'primitive', primitive: 'Bool' };
+  if (expr.kind === 'int_lit') return { kind: 'primitive', primitive: 'Nat' };
+  if (expr.kind === 'ident') {
+    return paramTypes.get(expr.name) ?? stateTypes.get(expr.name) ?? { kind: 'primitive', primitive: 'Unknown' };
+  }
+  return { kind: 'primitive', primitive: 'Unknown' };
+}
+
+function lowerIfBlock(raw: string, diagnostics: IRDiagnostic[], speckName: string): IRStmt {
+  const text = raw.trim();
+  if (!text.startsWith('if ')) {
+    diagnostics.push({
+      level: 'info',
+      message: `statement preserved as raw text in IR, not lowered: ${raw}`,
+      speck: speckName,
+    });
+    return { kind: 'if', expr: undefined, raw };
+  }
+  const open = text.indexOf('{');
+  if (open < 0) {
+    diagnostics.push({
+      level: 'info',
+      message: `statement preserved as raw text in IR, not lowered: ${raw}`,
+      speck: speckName,
+    });
+    return { kind: 'if', expr: undefined, raw };
+  }
+  let depth = 0;
+  let close = -1;
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    else if (text[i] === '}') {
+      depth--;
+      if (depth === 0) { close = i; break; }
+    }
+  }
+  if (close < 0) {
+    diagnostics.push({
+      level: 'info',
+      message: `statement preserved as raw text in IR, not lowered: ${raw}`,
+      speck: speckName,
+    });
+    return { kind: 'if', expr: undefined, raw };
+  }
+  const cond = text.slice(3, open).trim().replace(/:$/, '');
+  const thenRaw = text.slice(open + 1, close).trim();
+  const rest = text.slice(close + 1).trim();
+  let elseRaw: string | null = null;
+  if (rest.startsWith('else')) {
+    const elseOpen = rest.indexOf('{');
+    const elseClose = rest.lastIndexOf('}');
+    if (elseOpen >= 0 && elseClose > elseOpen) elseRaw = rest.slice(elseOpen + 1, elseClose).trim();
+  }
+  const thenStmts = parseActionStatements(thenRaw ? [thenRaw] : []).map(st => lowerStatement(st, diagnostics, speckName));
+  const elseStmts = elseRaw ? parseActionStatements([elseRaw]).map(st => lowerStatement(st, diagnostics, speckName)) : undefined;
+  return {
+    kind: 'if',
+    expr: parseExprSafe(cond, diagnostics, speckName),
+    thenBlock: thenStmts,
+    ...(elseStmts ? { elseBlock: elseStmts } : {}),
+  };
+}
 
 function lowerStatement(
   s: ActionStatement,
@@ -977,14 +1066,7 @@ function lowerStatement(
     case 'priority':
       throw new Error('priority is action metadata and is not a transition statement');
     case 'ifblock':
-      // Future: lower the ifblock properly. For now, keep as a synthetic
-      // statement that the generators can choose to ignore.
-      diagnostics.push({
-        level: 'info',
-        message: `statement preserved as raw text in IR, not lowered: ${s.raw}`,
-        speck: speckName,
-      });
-      return { kind: 'if', expr: undefined, raw: s.raw };
+      return lowerIfBlock(s.raw, diagnostics, speckName);
   }
 }
 
@@ -1057,6 +1139,40 @@ function lowerExpr(
     case 'parens':
       // Parenthesized grouping - transparent in the IR.
       return lowerExpr(e.expr, diagnostics, speckName);
+    case 'forall':
+      return lowerForall(e, diagnostics, speckName);
+    case 'object': {
+      if (e.spread) {
+        diagnostics.push({
+          level: 'info',
+          message: `expression kind object with spread not yet lowered; emitting bool_lit false placeholder: ${exprToSource(e)}`,
+          speck: speckName,
+        });
+        return { kind: 'bool_lit', value: false, parseFailed: true, source: exprToSource(e) };
+      }
+      return {
+        kind: 'map_lit',
+        entries: e.fields.map(f => ({
+          key: /^-?\d+$/.test(f.key)
+            ? { kind: 'int_lit', value: Number(f.key) }
+            : { kind: 'string_lit', value: f.key },
+          value: lowerExpr(f.value, diagnostics, speckName),
+        })),
+      };
+    }
+    case 'map':
+      return {
+        kind: 'map_lit',
+        entries: e.entries.map(entry => ({
+          key: lowerExpr(entry.key, diagnostics, speckName),
+          value: lowerExpr(entry.value, diagnostics, speckName),
+        })),
+      };
+    case 'set':
+      return {
+        kind: 'set_lit',
+        elements: e.elements.map(el => lowerExpr(el, diagnostics, speckName)),
+      };
     case 'unparsed':
       diagnostics.push({
         level: 'warning',
@@ -1072,6 +1188,80 @@ function lowerExpr(
       });
       return { kind: 'bool_lit', value: false, parseFailed: true, source: exprToSource(e) };
   }
+}
+
+/** Inclusive integer range, or null when the domain is not a constant `[lo..hi]`. */
+function constantRange(domain: Expr): { start: number; end: number } | null {
+  if (domain.kind !== 'range') return null;
+  if (domain.end.kind !== 'literal' || domain.end.type !== 'number') return null;
+  const end = Number(domain.end.value);
+  if (!Number.isInteger(domain.start) || !Number.isInteger(end) || end < domain.start) return null;
+  if (end - domain.start > 64) return null;
+  return { start: domain.start, end };
+}
+
+function substIdent(e: Expr, name: string, value: number): Expr {
+  switch (e.kind) {
+    case 'ident':
+      return e.name === name
+        ? { kind: 'literal', type: 'number', value: String(value), token: e.token }
+        : e;
+    case 'unary':
+      return { ...e, operand: substIdent(e.operand, name, value) };
+    case 'binary':
+      return { ...e, left: substIdent(e.left, name, value), right: substIdent(e.right, name, value) };
+    case 'call':
+      return { ...e, args: e.args.map(a => substIdent(a, name, value)) };
+    case 'member':
+      return { ...e, object: substIdent(e.object, name, value) };
+    case 'index':
+      return { ...e, object: substIdent(e.object, name, value), index: substIdent(e.index, name, value) };
+    case 'parens':
+      return { ...e, expr: substIdent(e.expr, name, value) };
+    case 'forall':
+      return e.variable === name ? e : { ...e, domain: substIdent(e.domain, name, value), body: substIdent(e.body, name, value) };
+    case 'if':
+      return {
+        ...e,
+        condition: substIdent(e.condition, name, value),
+        thenBranch: substIdent(e.thenBranch, name, value),
+        elseBranch: e.elseBranch ? substIdent(e.elseBranch, name, value) : null,
+      };
+    case 'set':
+      return { ...e, elements: e.elements.map(x => substIdent(x, name, value)) };
+    case 'object':
+      return { ...e, fields: e.fields.map(f => ({ ...f, value: substIdent(f.value, name, value) })) };
+    case 'map':
+      return { ...e, entries: e.entries.map(m => ({ key: substIdent(m.key, name, value), value: substIdent(m.value, name, value) })) };
+    case 'range':
+      return { ...e, end: substIdent(e.end, name, value) };
+    default:
+      return e;
+  }
+}
+
+/**
+ * A constant-range forall lowers to a conjunction, so a guard is a real
+ * predicate. A domain this pass cannot unroll stays a labelled placeholder
+ * and is never treated as the boolean `false`.
+ */
+function lowerForall(e: ForallExpr, diagnostics: IRDiagnostic[], speckName: string): IRExpr {
+  const range = constantRange(e.domain);
+  const source = exprToSource(e);
+  if (!range) {
+    diagnostics.push({
+      level: 'warning',
+      message: `forall domain is not a constant range; carried as an untranslated placeholder: ${source}`,
+      speck: speckName,
+    });
+    return { kind: 'bool_lit', value: false, parseFailed: true, source };
+  }
+  const parts: IRExpr[] = [];
+  for (let i = range.start; i <= range.end; i++) {
+    parts.push(lowerExpr(substIdent(e.body, e.variable, i), diagnostics, speckName));
+  }
+  if (parts.length === 0) return { kind: 'bool_lit', value: true };
+  return parts.reduce((left, right) => ({ kind: 'binop', op: '&&', left, right }));
 }
 
 function lowerBinOp(op: string): string {

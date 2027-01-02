@@ -421,7 +421,19 @@ export type IRExpr =
   | IRUnOp
   | IRCall
   | IRFieldAccess
-  | IRIndexExpr;
+  | IRIndexExpr
+  | IRMapLit
+  | IRSetLit;
+
+export interface IRMapLit {
+  kind: 'map_lit';
+  entries: { key: IRExpr; value: IRExpr }[];
+}
+
+export interface IRSetLit {
+  kind: 'set_lit';
+  elements: IRExpr[];
+}
 
 export interface IRBoolLit { kind: 'bool_lit'; value: boolean; /** True when this node is a placeholder for an expression that failed to parse. */ parseFailed?: boolean; /** Source text of the expression that failed to parse or lower, when known. */ source?: string }
 export interface IRIntLit { kind: 'int_lit'; value: number }

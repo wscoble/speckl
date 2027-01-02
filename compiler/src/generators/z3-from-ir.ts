@@ -89,6 +89,10 @@ export function containsParseFailure(e: IRExpr): boolean {
     if (node[key]) kids.push(node[key] as IRExpr);
   }
   if (node['args']) kids.push(...(node['args'] as IRExpr[]));
+  if (e.kind === 'map_lit') {
+    for (const entry of e.entries) kids.push(entry.key, entry.value);
+  }
+  if (e.kind === 'set_lit') kids.push(...e.elements);
   return kids.some(containsParseFailure);
 }
 
@@ -106,6 +110,10 @@ export function parseFailureSource(e: IRExpr): string {
     if (node[key]) kids.push(node[key] as IRExpr);
   }
   if (node['args']) kids.push(...(node['args'] as IRExpr[]));
+  if (e.kind === 'map_lit') {
+    for (const entry of e.entries) kids.push(entry.key, entry.value);
+  }
+  if (e.kind === 'set_lit') kids.push(...e.elements);
   for (const k of kids) {
     const src = parseFailureSource(k);
     if (src) return src;
@@ -500,6 +508,7 @@ function z3Sort(t: IRTypeRef): string {
     const name = t.name || 'Unknown';
     // Primitive-named idents (from unresolved unions) map to builtin sorts.
     if (name === 'Nat' || name === 'Integer') return 'Int';
+    if (name === 'Boolean') return 'Bool';
     if (['Bool', 'Real', 'String'].includes(name)) return name;
     return name;
   }

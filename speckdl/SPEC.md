@@ -87,7 +87,7 @@ speck ToggleSwitch {
 | Member | Meaning |
 |--------|---------|
 | `state { ... }` | State variable declarations: `name: Type`. Collections: `List(T)`, `Set(T)`, `Map(K, V)`. Nullable: `T | null`. |
-| `init { ... }` | Initial state: `var := expr` (assignment form; `==` is also accepted in source but is not captured by the parser — prefer `:=`). |
+| `init { ... }` | Initial state: `var := expr`. The equality spelling `var == expr` is captured as the same assignment. |
 | `invariant Name { ... }` | Properties that must hold in every reachable state. |
 | `never Name { ... }` | Sugar for `invariant Name { not (condition) }`: the named condition must never hold. |
 | `action Name(params) { ... }` | State transitions. `require` is a guard; `:=` assigns; `return` makes results observable. |
@@ -361,7 +361,11 @@ Z3 binary on each emitted file:
   `.speckl-unchecked.json` (`{ "<spec>.speckdl": { "<verify>": "<reason>" } }`).
   Listed ones are reported as UNCHECKED (acknowledged) and do not fail the run;
   an entry that is now proven or no longer declared fails as STALE-BASELINE.
-  `examples/.speckl-unchecked.json` is the repo's ratchet.
+  A new UNCHECKED obligation that is not listed fails the run.
+  `examples/.speckl-unchecked.json` is the repo's ratchet. The baseline is
+  loaded only for the examples-directory run (`npm run verify` with no spec
+  paths). Named `speckl verify <spec>` loads no baseline: any UNCHECKED
+  obligation fails.
 
 Exit code is nonzero on failure. CI runs this for every example spec.
 
@@ -505,7 +509,7 @@ speckl-compile <file.speckdl> [options]
 |------|---------|---------|
 | `-o, --output-dir <dir>` | Output directory for artifacts | `./out` |
 | `-t, --target <t>` | `typescript`, `z3`, `rust`, `go`, `protobuf`, `k8s`, `openapi`, `camel`, `n8n`, `elm`, `agent`, `all`, `all-ir` | `typescript` |
-| `-d, --verify-depth <n>` | BMC depth for Z3 verification | `10` |
+| `-d, --verify-depth <n>` | BMC depth for Z3 verification. A verify block keeps its own `depth` unless `--override-verify-depth` is set. `speckl verify --depth <n>` sets that override. | `10` |
 | `-b, --bom-format <f>` | `cdx`, `spdx`, or `both` | `both` |
 
 ### Verification Script

@@ -42,6 +42,7 @@ function argValue(flag, fallback) {
 }
 const examplesDir = resolve(argValue('--examples', process.env.SPECKL_EXAMPLES ?? join(repoDir, 'examples')));
 const depth = parseInt(argValue('--depth', '10'), 10);
+const depthExplicit = argv.includes('--depth');
 const keep = argv.includes('--keep');
 if (argv.includes('--help') || argv.includes('-h')) {
   console.log('usage: speckl verify [<spec.speckdl|dir> ...] [--examples <dir>] [--depth <n>] [--keep]');
@@ -52,7 +53,9 @@ if (argv.includes('--help') || argv.includes('-h')) {
   console.log('                    repository examples/, or $SPECKL_EXAMPLES) and honour its');
   console.log('                    unchecked baseline, <dir>/.speckl-unchecked.json. Named specs');
   console.log('                    or directories get no baseline: any UNCHECKED obligation fails.');
-  console.log('  --depth <n>       BMC depth (default 10)');
+  console.log('  --depth <n>       BMC depth (default 10). When given, overrides each');
+  console.log('                    verify block\'s own depth. Without it, a verify block');
+  console.log('                    keeps the depth written in the spec.');
   console.log('  --keep            keep the generated SMT files');
   process.exit(0);
 }
@@ -87,7 +90,9 @@ function run(cmd, args, opts = {}) {
 /** Compile a spec file with the reference compiler. Throws on failure. */
 function compile(file, outDir, target) {
   mkdirSync(outDir, { recursive: true });
-  const res = run(process.execPath, [compilerBin, file, '-o', outDir, '-t', target, '-d', String(depth)]);
+  const args = [compilerBin, file, '-o', outDir, '-t', target, '-d', String(depth)];
+  if (depthExplicit) args.push('--override-verify-depth');
+  const res = run(process.execPath, args);
   if (res.status !== 0) {
     throw new Error(`compile failed (exit ${res.status}):\n${(res.stderr || res.stdout).slice(0, 400)}`);
   }

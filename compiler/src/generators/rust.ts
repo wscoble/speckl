@@ -54,7 +54,10 @@ export function generateRust(ir: IR, outputDir: string, ast?: AST): void {
     const invariants = (astSpeck?.members ?? []).filter(
       (m): m is InvariantMemberNode => m.type === 'invariant',
     );
-    const code = emitCrate(speck, invariants);
+    const namedConstraints = (astSpeck?.members ?? [])
+      .filter((m): m is { type: 'constraint'; name: string; expr: string } => m.type === 'constraint' && typeof (m as { name?: string }).name === 'string')
+      .map((m) => ({ type: 'invariant' as const, name: m.name, expr: m.expr }));
+    const code = emitCrate(speck, [...invariants, ...namedConstraints]);
 
     const speckDir = path.join(outputDir, speck.name);
     const srcDir = path.join(speckDir, 'src');
@@ -811,6 +814,34 @@ function translate(expr: IRExpr | undefined, env: Env, expected?: RT): TExpr | n
       }
       return null;
     }
+    case 'set_lit': {
+      const elemT = expected?.k === 'set' ? expected.elem : undefined;
+      const elems: string[] = [];
+      let inferred = elemT;
+      for (const el of expr.elements) {
+        const v = translate(el, env, inferred);
+        if (!v) return null;
+        if (!inferred) inferred = v.t.k === 'intlit' ? U64 : v.t;
+        const code = coerce(v, inferred, ctx);
+        if (code == null) return null;
+        elems.push(code);
+      }
+      if (!inferred || !ctx.hashable(inferred)) return null;
+      return { code: `HashSet::<${ctx.rust(inferred)}>::from([${elems.join(', ')}])`, t: { k: 'set', elem: inferred } };
+    }
+    case 'map_lit': {
+      if (!expected || expected.k !== 'map') return null;
+      const entries: string[] = [];
+      for (const entry of expr.entries) {
+        const k = translate(entry.key, env, expected.key);
+        const v = translate(entry.value, env, expected.val);
+        const kc = k && coerce(k, expected.key, ctx);
+        const vc = v && coerce(v, expected.val, ctx);
+        if (kc == null || vc == null) return null;
+        entries.push(`(${kc}, ${vc})`);
+      }
+      return { code: `HashMap::<${ctx.rust(expected.key)}, ${ctx.rust(expected.val)}>::from([${entries.join(', ')}])`, t: expected };
+    }
     case 'index': {
       const target = translate(expr.target, env);
       if (!target) return null;
@@ -942,8 +973,12 @@ function translateBinop(op: string, le: IRExpr, re: IRExpr, env: Env): TExpr | n
       if (!sameType(L, R) || !ctx.comparable(L)) return null;
       return { code: `(${l.code} ${op} ${r.code})`, t: BOOL };
     }
+    case 'union': {
+      if (L.k !== 'set' || R.k !== 'set' || !sameType(L.elem, R.elem)) return null;
+      return { code: `{ let mut s = ${l.code}.clone(); s.extend(${r.code}.iter().cloned()); s }`, t: L };
+    }
     default:
-      // union, diff, intersect and other set algebra have no translation yet.
+      // diff, intersect and other set algebra have no translation yet.
       return null;
   }
 }
@@ -1045,6 +1080,10 @@ function exprSource(expr: IRExpr | undefined): string {
       return `${exprSource(expr.target)}.${expr.field}`;
     case 'index':
       return `${exprSource(expr.target)}[${exprSource(expr.index)}]`;
+    case 'map_lit':
+      return `{ ${expr.entries.map(e => `${exprSource(e.key)}: ${exprSource(e.value)}`).join(', ')} }`;
+    case 'set_lit':
+      return `{${expr.elements.map(exprSource).join(', ')}}`;
     case 'binop':
       return `${exprSource(expr.left)} ${expr.op} ${exprSource(expr.right)}`;
     case 'unop':

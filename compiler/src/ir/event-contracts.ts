@@ -20,6 +20,10 @@ interface EventDecl {
 function typeKey(t: { kind: string; primitive?: string; name?: string; elementType?: unknown; keyType?: unknown; valueType?: unknown; nullable?: boolean }): string {
   const n = t.nullable ? '?' : '';
   if (t.kind === 'primitive') return `p:${t.primitive ?? ''}${n}`;
+  // Declared fields lower `Nat` as an ident; inferred emit fields lower it as a primitive.
+  if (t.kind === 'ident' && /^(Nat|Int|Integer|Bool|Boolean|String|Real|Bytes)$/.test(t.name ?? '')) {
+    return `p:${t.name}${n}`;
+  }
   if (t.kind === 'ident') return `i:${t.name ?? ''}${n}`;
   if (t.kind === 'list' || t.kind === 'set') return `${t.kind}(${typeKey((t.elementType ?? { kind: 'unknown' }) as never)})${n}`;
   if (t.kind === 'map') return `map(${typeKey((t.keyType ?? { kind: 'unknown' }) as never)},${typeKey((t.valueType ?? { kind: 'unknown' }) as never)})${n}`;
@@ -39,6 +43,9 @@ function emittedBy(statements: IRStmt[]): string[] {
   const names: string[] = [];
   for (const s of statements) {
     if (s.kind === 'emit' && s.event) names.push(s.event);
+    if (s.kind === 'if') {
+      names.push(...emittedBy(s.thenBlock ?? []), ...emittedBy(s.elseBlock ?? []));
+    }
     if (s.raw) {
       for (const m of s.raw.matchAll(/\bemit\s+([A-Za-z_]\w*)/g)) names.push(m[1]);
     }
