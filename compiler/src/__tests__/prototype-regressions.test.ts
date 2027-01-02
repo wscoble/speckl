@@ -29,7 +29,7 @@ function example(name: string): string {
 
 function generateTs(name: string, target: 'typescript' | 'agent' = 'typescript'): string {
   const out = mkdtempSync(join(tmpdir(), `speckl-ts-${name}-`));
-  compileSpec(example(name), { outputDir: out, target });
+  compileSpec(example(name), { outputDir: out, target, bomFormat: 'cdx', verifyDepth: 5 });
   const root = target === 'agent' ? join(out, 'agent') : out;
   const file = readdirSync(root).find((f) => f.endsWith('.ts') && !f.endsWith('.d.ts'));
   if (!file) throw new Error(`no TypeScript output for ${name}`);
@@ -78,7 +78,7 @@ describe('generated TypeScript state machines', () => {
 
   it('compiles and runs SQLitePager rollback', () => {
     const out = mkdtempSync(join(tmpdir(), 'speckl-run-pager-'));
-    compileSpec(example('SQLitePager'), { outputDir: out, target: 'typescript' });
+    compileSpec(example('SQLitePager'), { outputDir: out, target: 'typescript', bomFormat: 'cdx', verifyDepth: 5 });
     const ts = join(out, 'SQLitePager.ts');
     const built = spawnSync(process.execPath, [
       tscBin, '--strict', '--target', 'es2022', '--module', 'esnext', '--moduleResolution', 'bundler',
@@ -138,7 +138,7 @@ describe('Rust untranslated constructs', () => {
   it('translates SQLiteWAL and SQLitePager without untranslated call sites', () => {
     for (const name of ['SQLiteWAL', 'SQLitePager']) {
       const out = mkdtempSync(join(tmpdir(), `speckl-rust-${name}-`));
-      compileSpec(example(name), { outputDir: out, target: 'rust' });
+      compileSpec(example(name), { outputDir: out, target: 'rust', bomFormat: 'cdx', verifyDepth: 5 });
       const lib = readFileSync(join(out, name, 'src', 'lib.rs'), 'utf8');
       expect(lib).not.toMatch(/speckl_untranslated\("/);
       expect(lib).not.toMatch(/return Err\("SPECKL-UNTRANSLATED:/);
